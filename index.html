@@ -148,189 +148,10 @@
     </div>
   </div>
 
-  <!-- 관리자 모드 상단 열기/닫기 버튼 -->
-  <div class="fixed top-3 right-3 z-30 flex items-center gap-2">
-    <span id="admin-save-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900/85 text-emerald-300 text-[11px] font-bold shadow-lg">● 자동 저장됨</span>
-    <button id="btn-toggle-admin" class="px-3.5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xl flex items-center gap-1.5 transition">
-      <span>⚙️</span><span id="btn-toggle-admin-label">관리자 패널 닫기</span>
-    </button>
-  </div>
-
-  <!-- 관리자 전용 우측 슬라이드 편집 패널 -->
-  <aside id="admin-drawer" class="fixed top-16 right-3 bottom-16 z-30 w-[calc(100vw-24px)] sm:w-[376px] glass-panel rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 transition-transform duration-300">
-    <!-- 패널 헤더 -->
-    <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
-      <div>
-        <div class="flex items-center gap-1.5">
-          <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-900 text-[10px] font-black">ADMIN</span>
-          <h2 class="text-sm font-extrabold">송악중 캠퍼스 관리자</h2>
-        </div>
-        <p class="text-[11px] text-slate-300 mt-0.5">교실·건물을 수정하고 배포용 파일을 바로 만드세요</p>
-      </div>
-    </div>
-
-    <!-- 4개 메인 탭 -->
-    <div class="p-2 bg-slate-100/90 border-b border-slate-200 grid grid-cols-4 gap-1 shrink-0">
-      <button data-atab="rooms"     class="admin-tab active py-2 rounded-xl text-[11px] font-extrabold text-slate-700 transition">🏫 교실</button>
-      <button data-atab="buildings" class="admin-tab py-2 rounded-xl text-[11px] font-extrabold text-slate-700 transition">🏢 건물</button>
-      <button data-atab="meta"      class="admin-tab py-2 rounded-xl text-[11px] font-extrabold text-slate-700 transition">📝 기본정보</button>
-      <button data-atab="export"    class="admin-tab py-2 rounded-xl text-[11px] font-extrabold text-slate-700 transition">🚀 배포</button>
-    </div>
-
-    <!-- 탭 본문 스크롤 영역 -->
-    <div id="admin-body" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-slate-800">
-      <!-- [TAB 1] 교실 관리 -->
-      <section id="atab-rooms" class="space-y-3">
-        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
-          <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">1) 편집할 건물 선택</label>
-            <select id="adm-room-bldg" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-600">
-              <option value="main">본관 (1~4층)</option>
-              <option value="b2">제2관 · 특별실 (1~3층)</option>
-              <option value="b3">제3관 · 사이드동 (1~3층)</option>
-              <option value="gym">체육관 · 급식실 (1~2층)</option>
-              <option value="hs">고등학교 급식실 · 다목적실 (1~2층)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">2) 편집할 층 선택 (선택 시 3D 단면 자동 열림)</label>
-            <div id="adm-room-floors" class="flex flex-wrap gap-1.5"></div>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between px-1">
-          <span id="adm-room-count" class="text-xs font-extrabold text-slate-700">실 목록</span>
-          <button id="btn-add-room" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow transition">+ 새 실 추가</button>
-        </div>
-
-        <div id="adm-room-list" class="space-y-2"></div>
-      </section>
-
-      <!-- [TAB 2] 건물 관리 -->
-      <section id="atab-buildings" class="hidden space-y-4">
-        <!-- 기존 5개 건물 수정 -->
-        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-900">기존 학교 건물 수정</h3>
-            <button id="btn-focus-bldg" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-[11px] font-bold text-slate-800">📍 시점 이동</button>
-          </div>
-          <select id="adm-bldg-select" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold outline-none">
-            <option value="main">본관</option>
-            <option value="b2">제2관(특별실)</option>
-            <option value="b3">제3관</option>
-            <option value="gym">체육관·급식실</option>
-            <option value="hs">고등학교 급식실·다목적실</option>
-          </select>
-
-          <div class="grid grid-cols-1 gap-2">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-0.5">건물 이름 (목록·버튼 표시)</label>
-              <input id="adm-bldg-name" type="text" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-500 mb-0.5">3D 상단 안내 라벨 문구</label>
-              <input id="adm-bldg-label" type="text" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">외벽 색상</label>
-                <input id="adm-bldg-wall" type="color" class="w-full h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">지붕·파라펫</label>
-                <input id="adm-bldg-roof" type="color" class="w-full h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">포인트 색상</label>
-                <input id="adm-bldg-theme" type="color" class="w-full h-8 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5" />
-              </div>
-            </div>
-            <label class="flex items-center gap-2 pt-1 text-xs font-bold text-slate-700 cursor-pointer">
-              <input id="adm-bldg-visible" type="checkbox" class="w-4 h-4 accent-emerald-700 rounded" />
-              <span>이 건물을 3D 지도에 표시</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- 신규 건물·부속 시설 추가/편집 -->
-        <div class="bg-emerald-50/70 rounded-2xl p-3 border border-emerald-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-xs font-extrabold text-emerald-900">새 건물 · 부속 시설 추가</h3>
-              <p class="text-[10px] text-emerald-700">신축 동, 모듈러 교실, 창고 등을 자유롭게 배치</p>
-            </div>
-            <button id="btn-add-custom-bldg" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shadow">+ 추가</button>
-          </div>
-          <div id="adm-custom-list" class="space-y-2.5"></div>
-        </div>
-      </section>
-
-      <!-- [TAB 3] 캠퍼스 기본 정보 -->
-      <section id="atab-meta" class="hidden space-y-3">
-        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-3">
-          <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">안내도 상단 제목 (예: 2027학년도 송악중학교 3D 캠퍼스 안내도)</label>
-            <input id="adm-meta-title" type="text" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">안내도 부제목</label>
-            <input id="adm-meta-subtitle" type="text" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">처음 열 때 기본 시간대</label>
-            <select id="adm-meta-time" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">
-              <option value="day">☀️ 낮 (맑은 하늘)</option>
-              <option value="sunset">🌇 노을 (골든 아워)</option>
-              <option value="night">🌙 야간 (조명 점등)</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- [TAB 4] 저장 및 배포 -->
-      <section id="atab-export" class="hidden space-y-3">
-        <div class="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200 space-y-2">
-          <div class="flex items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-black">추천 1</span>
-            <h3 class="text-xs font-extrabold text-emerald-950">배포용 HTML 원클릭 만들기</h3>
-          </div>
-          <p class="text-[11px] text-emerald-800 leading-relaxed">
-            방금 수정한 모든 교실·건물 내용이 포함된 <strong>학생·학부모 보기 전용 완성 파일(index.html)</strong>을 바로 내려받습니다. 이 파일 하나만 GitHub Pages나 학교 홈페이지에 올리면 끝납니다.
-          </p>
-          <button id="btn-export-viewer" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-md transition">
-            🚀 배포용 HTML 내려받기 (index.html)
-          </button>
-        </div>
-
-        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2">
-          <div class="flex items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-md bg-slate-700 text-white text-[10px] font-black">추천 2</span>
-            <h3 class="text-xs font-extrabold text-slate-900">설정 파일(JSON) 백업 · GitHub 분리 관리</h3>
-          </div>
-          <p class="text-[11px] text-slate-600 leading-relaxed">
-            배포용 HTML과 같은 폴더에 <code>campus_config.json</code>을 함께 두면, 내년에는 이 설정 파일만 덮어써서 업데이트할 수 있습니다.
-          </p>
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-export-json" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">💾 JSON 저장</button>
-            <label class="py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold text-center cursor-pointer transition">
-              📂 JSON 불러오기
-              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-            </label>
-          </div>
-        </div>
-
-        <div class="bg-rose-50 rounded-2xl p-3.5 border border-rose-200 space-y-2">
-          <h3 class="text-xs font-extrabold text-rose-900">초기화</h3>
-          <p class="text-[11px] text-rose-700">모든 편집 내역을 지우고 처음 송악중학교 기본 배치로 되돌립니다.</p>
-          <button id="btn-reset-config" class="w-full py-2 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-extrabold transition">
-            ↺ 기본값으로 초기화
-          </button>
-        </div>
-      </section>
-    </div>
-  </aside>
+  
 
   <script id="campus-config-script">
+    window.CAMPUS_SERVER_URL = "https://script.google.com/macros/s/AKfycbxH6BQULvhugAKDZcbRAfANN2XMhUKCsSim6msczDKfSRcsMz1NNht6_lSxDtWyoAs/exec";
     window.DEFAULT_CAMPUS_CONFIG = {
   "meta": {
     "title": "송악중학교 3D 캠퍼스 안내도",
@@ -594,12 +415,12 @@
         },
         {
           "name": "제1교무실",
-          "w": 2.0,
+          "w": 2,
           "c": "#fef3c7"
         },
         {
           "name": "홀",
-          "w": 1.0,
+          "w": 1,
           "c": "#f8fafc"
         },
         {
@@ -722,7 +543,7 @@
       "1": [
         {
           "name": "기술가정실",
-          "w": 3.0,
+          "w": 3,
           "c": "#ffedd5"
         },
         {
@@ -774,7 +595,7 @@
         },
         {
           "name": "필로티",
-          "w": 2.0,
+          "w": 2,
           "c": "#cbd5e1"
         }
       ],
@@ -821,14 +642,14 @@
       "1": [
         {
           "name": "급식실",
-          "w": 1.0,
+          "w": 1,
           "c": "#ffedd5"
         }
       ],
       "2": [
         {
           "name": "체육관",
-          "w": 1.0,
+          "w": 1,
           "c": "#dcfce7"
         }
       ]
@@ -837,14 +658,14 @@
       "1": [
         {
           "name": "고등학교 급식실",
-          "w": 1.0,
+          "w": 1,
           "c": "#ffedd5"
         }
       ],
       "2": [
         {
           "name": "다목적실",
-          "w": 1.0,
+          "w": 1,
           "c": "#fef9c3"
         }
       ]
@@ -853,540 +674,9 @@
   "customBuildings": []
 };
   </script>
-  <script id="campus-admin-script">
-    (() => {
-      'use strict';
-      window.IS_CAMPUS_ADMIN = true;
-
-      const STORAGE_KEY = 'songak_campus_admin_config_v1';
-      const VIEWER_HEAD_HTML = "  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\" />\n  <title>송악중학교 3D 캠퍼스 안내도<\/title>\n  <script src=\"https://cdn.tailwindcss.com\"><\/script>\n  <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n  <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n  <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap\" rel=\"stylesheet\" />\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\"><\/script>\n  <style>\n    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }\n    input, select, textarea { user-select: text; }\n    html, body {\n      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;\n      font-family: \"Noto Sans KR\", \"Inter\", sans-serif;\n      background: #c5dcf2; touch-action: none;\n    }\n    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }\n    canvas { display: block; width: 100%; height: 100%; }\n    .glass-panel {\n      background: rgba(255, 255, 255, 0.92);\n      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);\n      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);\n      border: 1px solid rgba(255, 255, 255, 0.78);\n    }\n    .floor-btn.active, .mode-btn.active, .preset-btn.active {\n      background: #047857; color: #ffffff;\n      box-shadow: 0 4px 12px rgba(4, 120, 87, 0.35);\n    }\n    .bldg-btn.active { color: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28); }\n    .bldg-btn[data-bldg=\"all\"].active  { background: #0f172a; }\n    .bldg-btn[data-bldg=\"main\"].active { background: #b91c1c; }\n    .bldg-btn[data-bldg=\"b2\"].active   { background: #0f766e; }\n    .bldg-btn[data-bldg=\"b3\"].active   { background: #d97706; }\n    .bldg-btn[data-bldg=\"gym\"].active  { background: #4338ca; }\n    .bldg-btn[data-bldg=\"hs\"].active   { background: #b45309; }\n    .time-btn.active { color: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25); }\n    .time-btn[data-time=\"day\"].active    { background: #0284c7; }\n    .time-btn[data-time=\"sunset\"].active { background: #ea580c; }\n    .time-btn[data-time=\"night\"].active  { background: #1e293b; }\n    .admin-tab.active { background: #0f172a; color: #ffffff; }\n    .no-scrollbar::-webkit-scrollbar { display: none; }\n    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }\n  <\/style>";
-      const VIEWER_BODY_HTML = "  <div id=\"canvas-container\"><\/div>\n\n  <!-- 상단 타이틀 & 층별/목록/시간대 바 -->\n  <div class=\"fixed top-3 left-3 right-3 z-20 pointer-events-none flex flex-col gap-2 max-w-2xl\">\n    <div class=\"glass-panel pointer-events-auto rounded-2xl px-3.5 py-2.5 flex items-center gap-3 w-fit max-w-full\">\n      <div class=\"w-10 h-10 rounded-xl bg-emerald-700 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-md\">송<\/div>\n      <div class=\"min-w-0\">\n        <h1 id=\"app-title\" class=\"text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate\">송악중학교 3D 캠퍼스 안내도<\/h1>\n        <p id=\"app-subtitle\" class=\"text-[11px] sm:text-xs text-slate-500 font-medium truncate\">회전·이동 전환 · 더블탭 시점 이동 · 핀치/휠 줌 · WASD 이동<\/p>\n      <\/div>\n    <\/div>\n\n    <div class=\"flex flex-wrap items-center gap-2 pointer-events-none\">\n      <div id=\"floor-selector\" class=\"glass-panel pointer-events-auto rounded-2xl p-1 flex items-center gap-1\">\n        <button data-floor=\"0\" class=\"floor-btn active px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">외관<\/button>\n        <button data-floor=\"1\" class=\"floor-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">1층<\/button>\n        <button data-floor=\"2\" class=\"floor-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">2층<\/button>\n        <button data-floor=\"3\" class=\"floor-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">3층<\/button>\n        <button data-floor=\"4\" class=\"floor-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">4층<\/button>\n      <\/div>\n\n      <button id=\"btn-directory\" class=\"glass-panel pointer-events-auto rounded-2xl px-3 py-2 text-xs font-bold text-slate-800 hover:bg-white transition\">교실 목록<\/button>\n\n      <div id=\"time-selector\" class=\"glass-panel pointer-events-auto rounded-2xl p-1 flex items-center gap-1\">\n        <button data-time=\"day\" class=\"time-btn active px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">☀️ 낮<\/button>\n        <button data-time=\"sunset\" class=\"time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">🌇 노을<\/button>\n        <button data-time=\"night\" class=\"time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">🌙 야간<\/button>\n      <\/div>\n    <\/div>\n\n    <!-- 층 단면 전용 건물별 구분 선택 바 (1~4층 선택 시 자동 표시) -->\n    <div id=\"building-selector\" class=\"hidden glass-panel pointer-events-auto rounded-2xl p-1 flex items-center gap-1 overflow-x-auto no-scrollbar w-fit max-w-full\">\n      <button data-bldg=\"all\"  class=\"bldg-btn active shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition\">전체 건물<\/button>\n      <button data-bldg=\"main\" class=\"bldg-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-800 transition flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-red-700 inline-block\"><\/span>본관 (1~4F)<\/button>\n      <button data-bldg=\"b2\"   class=\"bldg-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-teal-800 transition flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-teal-700 inline-block\"><\/span>제2관 (1~3F)<\/button>\n      <button data-bldg=\"b3\"   class=\"bldg-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-800 transition flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-amber-600 inline-block\"><\/span>제3관 (1~3F)<\/button>\n      <button data-bldg=\"gym\"  class=\"bldg-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-indigo-800 transition flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-indigo-700 inline-block\"><\/span>체육관 (1~2F)<\/button>\n      <button data-bldg=\"hs\"   class=\"bldg-btn shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-orange-900 transition flex items-center gap-1\"><span class=\"w-2 h-2 rounded-full bg-amber-700 inline-block\"><\/span>고교 급식실·다목적실 (1~2F)<\/button>\n    <\/div>\n  <\/div>\n\n  <!-- 우측 카메라 모드 & 줌 컨트롤 -->\n  <div id=\"cam-controls\" class=\"fixed right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2\">\n    <div class=\"glass-panel rounded-2xl p-1 flex flex-col gap-1\">\n      <button id=\"mode-rotate\" data-mode=\"rotate\" class=\"mode-btn active w-12 py-1.5 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold text-slate-700 transition\">\n        <span class=\"text-sm leading-none mb-0.5\">🔄<\/span><span>회전<\/span>\n      <\/button>\n      <button id=\"mode-pan\" data-mode=\"pan\" class=\"mode-btn w-12 py-1.5 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold text-slate-700 transition\">\n        <span class=\"text-sm leading-none mb-0.5\">✋<\/span><span>이동<\/span>\n      <\/button>\n    <\/div>\n\n    <div class=\"glass-panel rounded-2xl p-1 flex flex-col gap-1\">\n      <button id=\"btn-zoom-in\" class=\"w-12 h-10 rounded-xl text-lg font-extrabold text-slate-800 hover:bg-slate-100 transition\">+<\/button>\n      <button id=\"btn-zoom-out\" class=\"w-12 h-10 rounded-xl text-lg font-extrabold text-slate-800 hover:bg-slate-100 transition\">−<\/button>\n      <button id=\"btn-reset\" class=\"w-12 py-2 rounded-xl text-[11px] font-bold text-slate-700 hover:bg-slate-100 border-t border-slate-200/70 transition\">초기화<\/button>\n    <\/div>\n  <\/div>\n\n  <!-- 하단 카메라 프리셋 네비게이션 -->\n  <div class=\"fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none\">\n    <div id=\"preset-bar\" class=\"glass-panel pointer-events-auto rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full\">\n      <button data-preset=\"overview\" class=\"preset-btn active shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">전체 캠퍼스<\/button>\n      <button data-preset=\"gate\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">정문·드라이브스루<\/button>\n      <button data-preset=\"westroad\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">좌측길·신설주차장<\/button>\n      <button data-preset=\"main\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">본관·스탠드<\/button>\n      <button data-preset=\"gym\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">체육관·언덕길<\/button>\n      <button data-preset=\"recycle\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">분리수거장<\/button>\n      <button data-preset=\"courtyard\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">중정·제2·3관<\/button>\n      <button data-preset=\"backyard\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">뒷동·뒤편<\/button>\n      <button data-preset=\"hscafe\" class=\"preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition\">고교 급식실·출구<\/button>\n    <\/div>\n  <\/div>\n\n  <!-- 교실 목록 드로어 모달 -->\n  <div id=\"directory-modal\" class=\"hidden fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-3\">\n    <div class=\"bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden\">\n      <div class=\"px-5 py-4 border-b border-slate-100 flex items-center justify-between\">\n        <div>\n          <h2 class=\"text-base font-extrabold text-slate-900\">송악중학교 공식 교실배치도 목록<\/h2>\n          <p class=\"text-xs text-slate-500\">교실을 누르면 해당 층 단면으로 바로 이동합니다<\/p>\n        <\/div>\n        <button id=\"btn-close-dir\" class=\"w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg\">✕<\/button>\n      <\/div>\n      <div class=\"px-4 pt-3 pb-2\">\n        <input id=\"dir-search\" type=\"text\" placeholder=\"교실 이름 검색 (예: 2-5, 도서실, 고등학교 급식실, 다목적실, 체육관)\" class=\"w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-emerald-600\" />\n      <\/div>\n      <div id=\"directory-content\" class=\"px-4 pb-5 overflow-y-auto flex-1 space-y-4\"><\/div>\n    <\/div>\n  <\/div>\n\n  <!-- 토스트 알림 -->\n  <div id=\"toast\" class=\"fixed top-28 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 whitespace-nowrap\"><\/div>\n\n  <!-- 오류 안내 박스 -->\n  <div id=\"error-box\" class=\"hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4\">\n    <div class=\"bg-white rounded-2xl p-5 max-w-sm w-full shadow-2xl\">\n      <h3 class=\"text-sm font-extrabold text-rose-600 mb-2\">3D 화면 초기화 오류<\/h3>\n      <p id=\"error-msg\" class=\"text-xs text-slate-600 break-all\"><\/p>\n    <\/div>\n  <\/div>";
-
-      const ROOM_COLOR_PRESETS = [
-        { label: '1학년(하늘)', hex: '#e0f2fe' },
-        { label: '2학년(연두)', hex: '#dcfce7' },
-        { label: '3학년(연보라)', hex: '#ede9fe' },
-        { label: '교무·행정', hex: '#fef3c7' },
-        { label: '특별실', hex: '#fce7f3' },
-        { label: '급식·실습', hex: '#ffedd5' },
-        { label: '공용·홀', hex: '#f1f5f9' }
-      ];
-
-      let app = null;
-      let selRoomBldg = 'main';
-      let selRoomFloor = 1;
-      let drawerOpen = window.innerWidth >= 768;
-
-      function saveDraft() {
-        if (!app) return;
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(app.getConfig()));
-          const badge = document.getElementById('admin-save-badge');
-          if (badge) {
-            badge.textContent = '● 자동 저장됨 (' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ')';
-          }
-        } catch (e) {}
-      }
-
-      function updateDrawerLayout() {
-        const drawer = document.getElementById('admin-drawer');
-        const camCtrl = document.getElementById('cam-controls');
-        const lbl = document.getElementById('btn-toggle-admin-label');
-        if (!drawer) return;
-        if (drawerOpen) {
-          drawer.style.transform = 'translateX(0)';
-          if (lbl) lbl.textContent = '관리자 패널 닫기';
-          if (camCtrl && window.innerWidth >= 640) camCtrl.style.right = '400px';
-        } else {
-          drawer.style.transform = 'translateX(calc(100% + 24px))';
-          if (lbl) lbl.textContent = '관리자 패널 열기';
-          if (camCtrl) camCtrl.style.right = '12px';
-        }
-      }
-
-      function switchAdminTab(tabKey) {
-        document.querySelectorAll('.admin-tab').forEach((b) => {
-          b.classList.toggle('active', b.dataset.atab === tabKey);
-        });
-        ['rooms', 'buildings', 'meta', 'export'].forEach((k) => {
-          const sec = document.getElementById('atab-' + k);
-          if (sec) sec.classList.toggle('hidden', k !== tabKey);
-        });
-        if (tabKey === 'rooms' && app) {
-          app.setBuildingFilter(selRoomBldg, true);
-          app.setFloorView(selRoomFloor, false);
-        } else if (tabKey === 'buildings' && app) {
-          app.setFloorView(0, true);
-        }
-      }
-
-      // ---------- [TAB 1] 교실 편집 UI ----------
-      function getMaxFloor(bKey) {
-        const spec = app.getFloorSpecs().find((s) => s.bKey === bKey);
-        return spec ? spec.maxFloor : 3;
-      }
-
-      function renderRoomFloorButtons() {
-        const wrap = document.getElementById('adm-room-floors');
-        if (!wrap) return;
-        const maxF = getMaxFloor(selRoomBldg);
-        if (selRoomFloor > maxF) selRoomFloor = maxF;
-        wrap.innerHTML = '';
-        for (let f = 1; f <= maxF; f++) {
-          const btn = document.createElement('button');
-          const active = f === selRoomFloor;
-          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold transition ' + (active ? 'bg-emerald-700 text-white shadow' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100');
-          btn.textContent = f + '층';
-          btn.addEventListener('click', () => {
-            selRoomFloor = f;
-            renderRoomFloorButtons();
-            renderRoomList();
-            app.setBuildingFilter(selRoomBldg, false);
-            app.setFloorView(selRoomFloor, false);
-          });
-          wrap.appendChild(btn);
-        }
-      }
-
-      function renderRoomList() {
-        const listEl = document.getElementById('adm-room-list');
-        const cntEl = document.getElementById('adm-room-count');
-        if (!listEl || !app) return;
-        const cfg = app.getConfig();
-        if (!cfg.rooms[selRoomBldg]) cfg.rooms[selRoomBldg] = {};
-        if (!cfg.rooms[selRoomBldg][selRoomFloor]) cfg.rooms[selRoomBldg][selRoomFloor] = [];
-        const rooms = cfg.rooms[selRoomBldg][selRoomFloor];
-
-        if (cntEl) cntEl.textContent = `${cfg.buildings[selRoomBldg].name} ${selRoomFloor}층 · 총 ${rooms.length}개 실`;
-        listEl.innerHTML = '';
-
-        rooms.forEach((rm, idx) => {
-          const card = document.createElement('div');
-          card.className = 'bg-white rounded-2xl p-2.5 border border-slate-200 shadow-sm space-y-2';
-
-          // 상단 줄: 번호 + 이름 입력 + 순서 이동 + 삭제
-          const topRow = document.createElement('div');
-          topRow.className = 'flex items-center gap-1.5';
-
-          const numBadge = document.createElement('span');
-          numBadge.className = 'w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black flex items-center justify-center shrink-0';
-          numBadge.textContent = idx + 1;
-
-          const nameInput = document.createElement('input');
-          nameInput.type = 'text';
-          nameInput.value = rm.name;
-          nameInput.className = 'flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none';
-          nameInput.addEventListener('input', (e) => {
-            rm.name = e.target.value;
-            app.rebuildRooms();
-            saveDraft();
-          });
-
-          const btnUp = document.createElement('button');
-          btnUp.className = 'w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold disabled:opacity-30';
-          btnUp.textContent = '▲';
-          btnUp.disabled = idx === 0;
-          btnUp.addEventListener('click', () => {
-            if (idx <= 0) return;
-            [rooms[idx - 1], rooms[idx]] = [rooms[idx], rooms[idx - 1]];
-            app.rebuildRooms();
-            saveDraft();
-            renderRoomList();
-          });
-
-          const btnDown = document.createElement('button');
-          btnDown.className = 'w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold disabled:opacity-30';
-          btnDown.textContent = '▼';
-          btnDown.disabled = idx === rooms.length - 1;
-          btnDown.addEventListener('click', () => {
-            if (idx >= rooms.length - 1) return;
-            [rooms[idx + 1], rooms[idx]] = [rooms[idx], rooms[idx + 1]];
-            app.rebuildRooms();
-            saveDraft();
-            renderRoomList();
-          });
-
-          const btnDel = document.createElement('button');
-          btnDel.className = 'w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-black';
-          btnDel.textContent = '✕';
-          btnDel.title = '이 실 삭제';
-          btnDel.addEventListener('click', () => {
-            if (rooms.length <= 1) {
-              app.showToast('층에 최소 1개의 실은 남겨두어야 합니다');
-              return;
-            }
-            rooms.splice(idx, 1);
-            app.rebuildRooms();
-            saveDraft();
-            renderRoomList();
-          });
-
-          topRow.append(numBadge, nameInput, btnUp, btnDown, btnDel);
-
-          // 하단 줄: 너비 비율 조절 + 색상 프리셋 + 컬러피커
-          const botRow = document.createElement('div');
-          botRow.className = 'flex items-center justify-between gap-2 pt-0.5';
-
-          const widthWrap = document.createElement('div');
-          widthWrap.className = 'flex items-center gap-1';
-          const wLbl = document.createElement('span');
-          wLbl.className = 'text-[10px] font-bold text-slate-500';
-          wLbl.textContent = '너비';
-          const wMinus = document.createElement('button');
-          wMinus.className = 'w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black';
-          wMinus.textContent = '−';
-          const wVal = document.createElement('span');
-          wVal.className = 'w-8 text-center text-[11px] font-extrabold text-slate-700';
-          wVal.textContent = Number(rm.w || 1).toFixed(2);
-          const wPlus = document.createElement('button');
-          wPlus.className = 'w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-black';
-          wPlus.textContent = '+';
-          wMinus.addEventListener('click', () => {
-            rm.w = Math.max(0.4, Number(((rm.w || 1) - 0.15).toFixed(2)));
-            wVal.textContent = rm.w.toFixed(2);
-            app.rebuildRooms();
-            saveDraft();
-          });
-          wPlus.addEventListener('click', () => {
-            rm.w = Math.min(4.5, Number(((rm.w || 1) + 0.15).toFixed(2)));
-            wVal.textContent = rm.w.toFixed(2);
-            app.rebuildRooms();
-            saveDraft();
-          });
-          widthWrap.append(wLbl, wMinus, wVal, wPlus);
-
-          const colWrap = document.createElement('div');
-          colWrap.className = 'flex items-center gap-1';
-          ROOM_COLOR_PRESETS.forEach((p) => {
-            const sw = document.createElement('button');
-            sw.className = 'w-4 h-4 rounded-full border border-slate-300 shrink-0';
-            sw.style.background = p.hex;
-            sw.title = p.label;
-            sw.addEventListener('click', () => {
-              rm.c = p.hex;
-              colInput.value = p.hex;
-              app.rebuildRooms();
-              saveDraft();
-            });
-            colWrap.appendChild(sw);
-          });
-          const colInput = document.createElement('input');
-          colInput.type = 'color';
-          colInput.value = rm.c || '#f1f5f9';
-          colInput.className = 'w-6 h-6 rounded border border-slate-300 cursor-pointer p-0 bg-white';
-          colInput.addEventListener('input', (e) => {
-            rm.c = e.target.value;
-            app.rebuildRooms();
-            saveDraft();
-          });
-          colWrap.appendChild(colInput);
-
-          botRow.append(widthWrap, colWrap);
-          card.append(topRow, botRow);
-          listEl.appendChild(card);
-        });
-      }
-
-      // ---------- [TAB 2] 기존 건물 & 신규 시설 편집 UI ----------
-      function syncSelectedBuildingForm() {
-        const bKey = document.getElementById('adm-bldg-select').value;
-        const b = app.getConfig().buildings[bKey];
-        if (!b) return;
-        document.getElementById('adm-bldg-name').value = b.name || '';
-        document.getElementById('adm-bldg-label').value = b.label || '';
-        document.getElementById('adm-bldg-wall').value = b.wallColor || '#ebdcb9';
-        document.getElementById('adm-bldg-roof').value = b.roofColor || '#5c4338';
-        document.getElementById('adm-bldg-theme').value = b.themeColor || '#b91c1c';
-        document.getElementById('adm-bldg-visible').checked = b.visible !== false;
-      }
-
-      function renderCustomBuildingsList() {
-        const wrap = document.getElementById('adm-custom-list');
-        if (!wrap || !app) return;
-        const list = app.getConfig().customBuildings || [];
-        wrap.innerHTML = '';
-
-        if (list.length === 0) {
-          wrap.innerHTML = '<p class="text-[11px] text-emerald-700/80 text-center py-3 bg-white/70 rounded-xl border border-dashed border-emerald-300">아직 추가된 새 건물·시설이 없습니다.<br/>우측 상단 <strong>+ 추가</strong>를 눌러 만들어 보세요.</p>';
-          return;
-        }
-
-        list.forEach((cb, idx) => {
-          const card = document.createElement('div');
-          card.className = 'bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm space-y-2';
-
-          card.innerHTML = `
-            <div class="flex items-center gap-1.5">
-              <input data-field="name" type="text" value="${(cb.name || '').replace(/"/g, '&quot;')}" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold" placeholder="건물·시설 이름" />
-              <button data-act="pick" class="px-2 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold shrink-0" title="3D 지도에서 바닥을 클릭해 위치 이동">📍 위치찍기</button>
-              <button data-act="focus" class="px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">보기</button>
-              <button data-act="del" class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-black shrink-0">✕</button>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold text-slate-600">
-              <label>형태
-                <select data-field="style" class="w-full mt-0.5 px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold">
-                  <option value="panel" ${cb.style === 'panel' ? 'selected' : ''}>패널 건물</option>
-                  <option value="brick" ${cb.style === 'brick' ? 'selected' : ''}>벽돌 건물</option>
-                  <option value="gable" ${cb.style === 'gable' ? 'selected' : ''}>박공·창고</option>
-                </select>
-              </label>
-              <label>외벽 색
-                <input data-field="wallColor" type="color" value="${cb.wallColor || '#e8dcc0'}" class="w-full mt-0.5 h-7 rounded-lg border border-slate-200 cursor-pointer p-0.5" />
-              </label>
-              <label>지붕 색
-                <input data-field="roofColor" type="color" value="${cb.roofColor || '#5c4338'}" class="w-full mt-0.5 h-7 rounded-lg border border-slate-200 cursor-pointer p-0.5" />
-              </label>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold text-slate-600">
-              <label>좌표 X<input data-field="x" type="number" step="0.5" value="${cb.x}" class="w-full mt-0.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-              <label>높이 Y<input data-field="y" type="number" step="0.2" value="${cb.y}" class="w-full mt-0.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-              <label>좌표 Z<input data-field="z" type="number" step="0.5" value="${cb.z}" class="w-full mt-0.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5 text-[10px] font-bold text-slate-600">
-              <label>가로 W<input data-field="w" type="number" step="0.5" min="1" value="${cb.w}" class="w-full mt-0.5 px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-              <label>깊이 D<input data-field="d" type="number" step="0.5" min="1" value="${cb.d}" class="w-full mt-0.5 px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-              <label>층수<input data-field="floors" type="number" step="1" min="1" max="6" value="${cb.floors}" class="w-full mt-0.5 px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-              <label>회전(°)<input data-field="rotY" type="number" step="5" value="${cb.rotY || 0}" class="w-full mt-0.5 px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold" /></label>
-            </div>
-          `;
-
-          card.querySelectorAll('[data-field]').forEach((inp) => {
-            const field = inp.dataset.field;
-            inp.addEventListener('input', () => {
-              cb[field] = inp.type === 'number' ? Number(inp.value) : inp.value;
-              app.rebuildCustomBuildings();
-              saveDraft();
-            });
-          });
-          card.querySelector('[data-act="pick"]').addEventListener('click', () => {
-            app.enablePickMode((pt) => {
-              cb.x = pt.x; cb.y = pt.y; cb.z = pt.z;
-              app.rebuildCustomBuildings();
-              saveDraft();
-              renderCustomBuildingsList();
-              app.showToast(`📍 "${cb.name}" 위치가 이동되었습니다`);
-            });
-          });
-          card.querySelector('[data-act="focus"]').addEventListener('click', () => {
-            app.focusPoint(Number(cb.x) || 0, (Number(cb.y) || 0) + 2, Number(cb.z) || 0, 22);
-          });
-          card.querySelector('[data-act="del"]').addEventListener('click', () => {
-            list.splice(idx, 1);
-            app.rebuildCustomBuildings();
-            saveDraft();
-            renderCustomBuildingsList();
-          });
-
-          wrap.appendChild(card);
-        });
-      }
-
-      // ---------- [TAB 3] 기본 정보 UI ----------
-      function syncMetaForm() {
-        const meta = app.getConfig().meta || {};
-        document.getElementById('adm-meta-title').value = meta.title || '';
-        document.getElementById('adm-meta-subtitle').value = meta.subtitle || '';
-        document.getElementById('adm-meta-time').value = meta.defaultTime || 'day';
-      }
-
-      // ---------- [TAB 4] 배포용 HTML / JSON 내보내기 ----------
-      function triggerDownload(filename, content, mimeType) {
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
-      function exportStandaloneViewerHTML() {
-        const engineSrc = document.getElementById('campus-engine-script').textContent;
-        const cfgStr = JSON.stringify(app.getConfig(), null, 2).split('</').join('<\\/');
-        const closeScript = '</scr' + 'ipt>';
-        const outHtml = [
-          '<!DOCTYPE html>',
-          '<html lang="ko">',
-          '<head>',
-          VIEWER_HEAD_HTML,
-          '</head>',
-          '<body>',
-          VIEWER_BODY_HTML,
-          '',
-          '  <script id="campus-config-script">',
-          '    window.DEFAULT_CAMPUS_CONFIG = ' + cfgStr + ';',
-          '  ' + closeScript,
-          '  <script id="campus-engine-script">',
-          engineSrc,
-          '  ' + closeScript,
-          '</body>',
-          '</html>'
-        ].join('\n');
-
-        triggerDownload('index.html', outHtml, 'text/html;charset=utf-8');
-        app.showToast('🚀 배포용 index.html 파일이 내려받아졌습니다!');
-      }
-
-      function refreshAllAdminForms() {
-        renderRoomFloorButtons();
-        renderRoomList();
-        syncSelectedBuildingForm();
-        renderCustomBuildingsList();
-        syncMetaForm();
-      }
-
-      function bindAdminEvents() {
-        document.getElementById('btn-toggle-admin').addEventListener('click', () => {
-          drawerOpen = !drawerOpen;
-          updateDrawerLayout();
-        });
-        window.addEventListener('resize', updateDrawerLayout);
-
-        document.querySelectorAll('.admin-tab').forEach((btn) => {
-          btn.addEventListener('click', () => switchAdminTab(btn.dataset.atab));
-        });
-
-        // 교실 관리 이벤트
-        document.getElementById('adm-room-bldg').addEventListener('change', (e) => {
-          selRoomBldg = e.target.value;
-          selRoomFloor = 1;
-          renderRoomFloorButtons();
-          renderRoomList();
-          app.setBuildingFilter(selRoomBldg, false);
-          app.setFloorView(selRoomFloor, false);
-        });
-        document.getElementById('btn-add-room').addEventListener('click', () => {
-          const rooms = app.getConfig().rooms[selRoomBldg][selRoomFloor];
-          rooms.push({ name: '새 교실', w: 1.1, c: '#dcfce7' });
-          app.rebuildRooms();
-          saveDraft();
-          renderRoomList();
-          app.showToast('새 실이 추가되었습니다');
-        });
-
-        // 기존 건물 수정 이벤트
-        const bSel = document.getElementById('adm-bldg-select');
-        bSel.addEventListener('change', () => {
-          syncSelectedBuildingForm();
-          const presetMap = { main: 'main', b2: 'courtyard', b3: 'westroad', gym: 'gym', hs: 'hscafe' };
-          if (presetMap[bSel.value]) app.applyPreset(presetMap[bSel.value]);
-        });
-        document.getElementById('btn-focus-bldg').addEventListener('click', () => {
-          const presetMap = { main: 'main', b2: 'courtyard', b3: 'westroad', gym: 'gym', hs: 'hscafe' };
-          if (presetMap[bSel.value]) app.applyPreset(presetMap[bSel.value]);
-        });
-
-        const bindBldgField = (id, key, isCheckbox = false) => {
-          const el = document.getElementById(id);
-          el.addEventListener(isCheckbox ? 'change' : 'input', () => {
-            const bk = bSel.value;
-            app.getConfig().buildings[bk][key] = isCheckbox ? el.checked : el.value;
-            app.updateBuilding(bk);
-            if (key === 'themeColor' || key === 'name') app.rebuildRooms();
-            saveDraft();
-          });
-        };
-        bindBldgField('adm-bldg-name', 'name');
-        bindBldgField('adm-bldg-label', 'label');
-        bindBldgField('adm-bldg-wall', 'wallColor');
-        bindBldgField('adm-bldg-roof', 'roofColor');
-        bindBldgField('adm-bldg-theme', 'themeColor');
-        bindBldgField('adm-bldg-visible', 'visible', true);
-
-        // 신규 건물 추가 이벤트
-        document.getElementById('btn-add-custom-bldg').addEventListener('click', () => {
-          const list = app.getConfig().customBuildings;
-          const idx = list.length + 1;
-          const newBldg = {
-            id: 'cb_' + Date.now(),
-            name: '신규 시설 ' + idx,
-            style: 'panel',
-            x: -6, y: 0, z: 24,
-            w: 7, d: 4.5,
-            floors: 1, floorH: 3.1,
-            rotY: 0,
-            wallColor: '#e8dcc0',
-            roofColor: '#5c4338',
-            showLabel: true
-          };
-          list.push(newBldg);
-          app.rebuildCustomBuildings();
-          saveDraft();
-          renderCustomBuildingsList();
-          app.focusPoint(newBldg.x, newBldg.y + 2, newBldg.z, 24);
-          app.showToast('새 건물이 추가되었습니다. "📍 위치찍기"로 원하는 곳에 놓아보세요!');
-        });
-
-        // 기본 정보 이벤트
-        document.getElementById('adm-meta-title').addEventListener('input', (e) => {
-          app.getConfig().meta.title = e.target.value;
-          app.applyMeta();
-          saveDraft();
-        });
-        document.getElementById('adm-meta-subtitle').addEventListener('input', (e) => {
-          app.getConfig().meta.subtitle = e.target.value;
-          app.applyMeta();
-          saveDraft();
-        });
-        document.getElementById('adm-meta-time').addEventListener('change', (e) => {
-          app.getConfig().meta.defaultTime = e.target.value;
-          app.setTimeOfDay(e.target.value, false);
-          saveDraft();
-        });
-
-        // 배포 & 백업 이벤트
-        document.getElementById('btn-export-viewer').addEventListener('click', exportStandaloneViewerHTML);
-        document.getElementById('btn-export-json').addEventListener('click', () => {
-          triggerDownload('campus_config.json', JSON.stringify(app.getConfig(), null, 2), 'application/json;charset=utf-8');
-          app.showToast('💾 campus_config.json 설정 파일이 저장되었습니다');
-        });
-        document.getElementById('input-import-json').addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            try {
-              const parsed = JSON.parse(String(reader.result || ''));
-              if (!parsed || !parsed.rooms) throw new Error('올바른 송악중 캠퍼스 설정 파일이 아닙니다.');
-              app.applyConfig(parsed);
-              saveDraft();
-              refreshAllAdminForms();
-              app.showToast('📂 설정 파일을 성공적으로 불러왔습니다!');
-            } catch (err) {
-              alert('설정 파일 불러오기 오류: ' + err.message);
-            }
-          };
-          reader.readAsText(file, 'utf-8');
-          e.target.value = '';
-        });
-        document.getElementById('btn-reset-config').addEventListener('click', () => {
-          if (!confirm('모든 수정 내역을 지우고 원래 송악중학교 기본값으로 되돌릴까요?')) return;
-          localStorage.removeItem(STORAGE_KEY);
-          app.applyConfig(app.getDefaultConfig());
-          refreshAllAdminForms();
-          app.showToast('↺ 기본값으로 초기화되었습니다');
-        });
-      }
-
-      window.__onCampusEngineReady = (campusApp) => {
-        app = campusApp;
-        // 브라우저 자동 저장본이 있으면 복원
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed && parsed.rooms) app.applyConfig(parsed);
-          }
-        } catch (e) {}
-        bindAdminEvents();
-        refreshAllAdminForms();
-        updateDrawerLayout();
-      };
-    })();
-  </script>
   <script id="campus-engine-script">
+
+
 (() => {
       'use strict';
 
@@ -6953,16 +6243,39 @@
           }
           bindControls(renderer.domElement);
 
-          // 배포용(보기 전용) 웹 호스팅 시 같은 폴더의 campus_config.json이 있으면 자동으로 최신 설정 불러오기
-          if (!window.IS_CAMPUS_ADMIN && /^https?:$/i.test(window.location.protocol)) {
-            fetch('./campus_config.json?t=' + Date.now(), { cache: 'no-store' })
-              .then((res) => (res.ok ? res.json() : null))
-              .then((remoteCfg) => {
-                if (remoteCfg && remoteCfg.rooms) {
-                  applyFullConfig(remoteCfg);
-                }
-              })
-              .catch(() => {});
+          // 배포용(보기 전용): 구글 시트 서버(CAMPUS_SERVER_URL)에서 최신 설정 자동 반영 (캐시 우선 + 실시간 동기화)
+          if (!window.IS_CAMPUS_ADMIN) {
+            const LIVE_CACHE_KEY = 'songak_campus_live_cache_v1';
+            try {
+              const cachedRaw = localStorage.getItem(LIVE_CACHE_KEY);
+              if (cachedRaw) {
+                const cachedCfg = JSON.parse(cachedRaw);
+                if (cachedCfg && cachedCfg.rooms) applyFullConfig(cachedCfg);
+              }
+            } catch (e) {}
+
+            const serverUrl = String(window.CAMPUS_SERVER_URL || '').trim();
+            if (serverUrl && (serverUrl.startsWith('http://') || serverUrl.startsWith('https://'))) {
+              const sep = serverUrl.includes('?') ? '&' : '?';
+              fetch(serverUrl + sep + 'action=get&t=' + Date.now(), { cache: 'no-store' })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                  if (data && data.ok && data.config && data.config.rooms) {
+                    applyFullConfig(data.config);
+                    try { localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(data.config)); } catch (e) {}
+                  }
+                })
+                .catch(() => {});
+            } else if (/^https?:$/i.test(window.location.protocol)) {
+              fetch('./campus_config.json?t=' + Date.now(), { cache: 'no-store' })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((remoteCfg) => {
+                  if (remoteCfg && remoteCfg.rooms) {
+                    applyFullConfig(remoteCfg);
+                  }
+                })
+                .catch(() => {});
+            }
           }
           if (typeof window.__onCampusEngineReady === 'function') {
             window.__onCampusEngineReady(window.CampusApp);
@@ -6995,6 +6308,8 @@
       }
       window.addEventListener('load', init);
     })();
+  
+  
   </script>
 </body>
 </html>
