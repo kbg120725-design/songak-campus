@@ -386,7 +386,8 @@
   </aside>
 
   <script id="campus-config-script">
-    window.CAMPUS_SERVER_URL = "https://script.google.com/macros/s/AKfycbxH6BQULvhugAKDZcbRAfANN2XMhUKCsSim6msczDKfSRcsMz1NNht6_lSxDtWyoAs/exec";
+    // ★ 구글 앱스 스크립트 웹앱 배포 주소(/exec)
+    window.CAMPUS_SERVER_URL = "";
     window.DEFAULT_CAMPUS_CONFIG = {
   "meta": {
     "title": "송악중학교 3D 캠퍼스 안내도",
@@ -650,12 +651,12 @@
         },
         {
           "name": "제1교무실",
-          "w": 2,
+          "w": 2.0,
           "c": "#fef3c7"
         },
         {
           "name": "홀",
-          "w": 1,
+          "w": 1.0,
           "c": "#f8fafc"
         },
         {
@@ -778,7 +779,7 @@
       "1": [
         {
           "name": "기술가정실",
-          "w": 3,
+          "w": 3.0,
           "c": "#ffedd5"
         },
         {
@@ -830,7 +831,7 @@
         },
         {
           "name": "필로티",
-          "w": 2,
+          "w": 2.0,
           "c": "#cbd5e1"
         }
       ],
@@ -877,14 +878,14 @@
       "1": [
         {
           "name": "급식실",
-          "w": 1,
+          "w": 1.0,
           "c": "#ffedd5"
         }
       ],
       "2": [
         {
           "name": "체육관",
-          "w": 1,
+          "w": 1.0,
           "c": "#dcfce7"
         }
       ]
@@ -893,14 +894,14 @@
       "1": [
         {
           "name": "고등학교 급식실",
-          "w": 1,
+          "w": 1.0,
           "c": "#ffedd5"
         }
       ],
       "2": [
         {
           "name": "다목적실",
-          "w": 1,
+          "w": 1.0,
           "c": "#fef9c3"
         }
       ]
@@ -910,7 +911,6 @@
 };
   </script>
   <script id="campus-admin-script">
-
     (() => {
       'use strict';
       window.IS_CAMPUS_ADMIN = true;
@@ -1687,10 +1687,8 @@
         openAuthModal('');
       };
     })();
-  
   </script>
   <script id="campus-engine-script">
-
 
 (() => {
       'use strict';
@@ -1715,6 +1713,7 @@
 
       // 캠퍼스 공통 높이 상수 & 모바일 감지
       const UPPER_Y = 0.0;
+      const FIELD_Y = -1.65;               // 운동장 · 농구장 · 정문 광장 하부 대지 (본관·제3관 마당보다 1.65m 낮음)
       const FLOOR_H = 3.1;
       const COURT_Y = 2.0;                 // 중정 · 필로티 · 뒷동 뒤편 단차 지반 높이 (동측 중정 입구와 완전 평탄 연결)
       const B2_BASE_Y = UPPER_Y + FLOOR_H; // 3.1m (뒷동 제2관 1개 층 단차 시작 높이)
@@ -1820,12 +1819,12 @@
       };
 
       const PRESETS = {
-        overview:  { target: [0, 2.0, 5.5],      r: 74, phi: 1.04, theta: 0.06 },
-        gate:      { target: [-3.2, 1.0, 32.4],  r: 33, phi: 1.15, theta: 0.10 },
-        westroad:  { target: [-22.5, 1.5, 7.5],  r: 32, phi: 1.08, theta: -0.42 },
-        main:      { target: [-3.0, 3.5, 3.5],   r: 34, phi: 1.14, theta: 0.02 },
+        overview:  { target: [0, 1.2, 5.5],      r: 74, phi: 1.04, theta: 0.06 },
+        gate:      { target: [-3.2, FIELD_Y + 1.0, 32.4], r: 33, phi: 1.15, theta: 0.10 },
+        westroad:  { target: [-18.2, 0.2, 9.5],  r: 28, phi: 1.14, theta: -0.34 },
+        main:      { target: [-3.0, 2.8, 3.5],   r: 34, phi: 1.14, theta: 0.02 },
         gym:       { target: [21.5, 4.6, -11.5], r: 34, phi: 1.08, theta: -0.42 },
-        recycle:   { target: [21.5, 1.5, 3.2],   r: 17, phi: 1.18, theta: 0.42 },
+        recycle:   { target: [21.5, FIELD_Y + 1.5, 3.2],  r: 17, phi: 1.18, theta: 0.42 },
         courtyard: { target: [-6.5, 4.2, -16.5], r: 27, phi: 1.05, theta: 0.78 },
         backyard:  { target: [-9.5, 4.6, -34.8], r: 33, phi: 1.04, theta: -2.55 },
         hscafe:    { target: [5.6, 4.8, -37.2],  r: 21, phi: 1.04, theta: 0.85 }
@@ -2488,6 +2487,186 @@
         const mesh = new THREE.Mesh(geo, embMat);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        scene.add(mesh);
+        return mesh;
+      }
+
+      // 가변 폭 도로 리본(진입로 테이퍼·교문 가각전제 자연 곡선 연결용)
+      function makeCustomWidthRoad(rows, thickness, topMat, sideMat) {
+        if (!rows || rows.length < 2) return null;
+        const n = rows.length;
+        const topPos = [];
+        const topUv = [];
+        let distAcc = 0;
+        const dList = [0];
+        for (let i = 1; i < n; i++) {
+          const cx0 = (rows[i - 1].xL + rows[i - 1].xR) * 0.5;
+          const cx1 = (rows[i].xL + rows[i].xR) * 0.5;
+          distAcc += Math.hypot(cx1 - cx0, rows[i].y - rows[i - 1].y, rows[i].z - rows[i - 1].z);
+          dList.push(distAcc);
+        }
+        const refW = Math.max(1, rows[0].xR - rows[0].xL);
+        for (let i = 0; i < n - 1; i++) {
+          const r0 = rows[i], r1 = rows[i + 1];
+          topPos.push(r0.xL, r0.y, r0.z, r0.xR, r0.y, r0.z, r1.xR, r1.y, r1.z);
+          topPos.push(r0.xL, r0.y, r0.z, r1.xR, r1.y, r1.z, r1.xL, r1.y, r1.z);
+          topUv.push(0, dList[i] / refW, 1, dList[i] / refW, 1, dList[i + 1] / refW);
+          topUv.push(0, dList[i] / refW, 1, dList[i + 1] / refW, 0, dList[i + 1] / refW);
+        }
+        const topGeo = new THREE.BufferGeometry();
+        topGeo.setAttribute('position', new THREE.Float32BufferAttribute(topPos, 3));
+        topGeo.setAttribute('uv', new THREE.Float32BufferAttribute(topUv, 2));
+        topGeo.computeVertexNormals();
+        const tMat = topMat.clone();
+        tMat.side = THREE.DoubleSide;
+        const topMesh = new THREE.Mesh(topGeo, tMat);
+        topMesh.receiveShadow = true;
+        scene.add(topMesh);
+
+        if (thickness > 0 && sideMat) {
+          const sPos = [];
+          const pushQuad = (a, b, c, d) => {
+            sPos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+            sPos.push(a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+          };
+          for (let i = 0; i < n - 1; i++) {
+            const r0 = rows[i], r1 = rows[i + 1];
+            pushQuad({ x: r0.xL, y: r0.y, z: r0.z }, { x: r1.xL, y: r1.y, z: r1.z }, { x: r1.xL, y: r1.y - thickness, z: r1.z }, { x: r0.xL, y: r0.y - thickness, z: r0.z });
+            pushQuad({ x: r1.xR, y: r1.y, z: r1.z }, { x: r0.xR, y: r0.y, z: r0.z }, { x: r0.xR, y: r0.y - thickness, z: r0.z }, { x: r1.xR, y: r1.y - thickness, z: r1.z });
+          }
+          const sideGeo = new THREE.BufferGeometry();
+          sideGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+          sideGeo.computeVertexNormals();
+          const sMat = sideMat.clone();
+          sMat.side = THREE.DoubleSide;
+          const sideMesh = new THREE.Mesh(sideGeo, sMat);
+          sideMesh.castShadow = true;
+          sideMesh.receiveShadow = true;
+          scene.add(sideMesh);
+        }
+        return topMesh;
+      }
+
+      function makeCustomWidthEmbankment(rows, bottomY, mat) {
+        if (!rows || rows.length < 2) return null;
+        const pos = [];
+        const addQuad = (a, b, c, d) => {
+          pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+          pos.push(a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+        };
+        for (let i = 0; i < rows.length - 1; i++) {
+          const r0 = rows[i], r1 = rows[i + 1];
+          const y0 = r0.y - 0.05, y1 = r1.y - 0.05;
+          addQuad({ x: r0.xL + 0.03, y: y0, z: r0.z }, { x: r1.xL + 0.03, y: y1, z: r1.z }, { x: r1.xL + 0.03, y: bottomY, z: r1.z }, { x: r0.xL + 0.03, y: bottomY, z: r0.z });
+          addQuad({ x: r1.xR - 0.03, y: y1, z: r1.z }, { x: r0.xR - 0.03, y: y0, z: r0.z }, { x: r0.xR - 0.03, y: bottomY, z: r0.z }, { x: r1.xR - 0.03, y: bottomY, z: r1.z });
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        const embMat = mat.clone();
+        embMat.side = THREE.DoubleSide;
+        const mesh = new THREE.Mesh(geo, embMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        return mesh;
+      }
+
+      // 차도 노면 방향 표시 (시야 방해 없이 송악로 아스팔트 위에 평면 도색: ← 기지시 / 중흥리 →)
+      function createRoadDirectionTexture(label, arrowDir = 'left') {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 192;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 512, 192);
+
+        const drawArrow = (isLeft) => {
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.lineWidth = 6;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          if (isLeft) {
+            ctx.moveTo(26, 96);
+            ctx.lineTo(104, 42);
+            ctx.lineTo(104, 74);
+            ctx.lineTo(182, 74);
+            ctx.lineTo(182, 118);
+            ctx.lineTo(104, 118);
+            ctx.lineTo(104, 150);
+          } else {
+            ctx.moveTo(486, 96);
+            ctx.lineTo(408, 42);
+            ctx.lineTo(408, 74);
+            ctx.lineTo(330, 74);
+            ctx.lineTo(330, 118);
+            ctx.lineTo(408, 118);
+            ctx.lineTo(408, 150);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.fill();
+          ctx.restore();
+        };
+
+        const isLeft = arrowDir === 'left';
+        drawArrow(isLeft);
+
+        ctx.font = '900 84px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.62)';
+        ctx.lineWidth = 10;
+        const textX = isLeft ? 336 : 176;
+        ctx.strokeText(label, textX, 99);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(label, textX, 99);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = maxAnisotropy;
+        tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function addSongakRoDirectionMark(xStart, xEnd, zCenter, widthZ, label, arrowDir) {
+        const segs = 12;
+        const zFar = zCenter - widthZ * 0.5;
+        const zNear = zCenter + widthZ * 0.5;
+        const pos = [];
+        const uv = [];
+        for (let i = 0; i < segs; i++) {
+          const u0 = i / segs;
+          const u1 = (i + 1) / segs;
+          const x0 = xStart + (xEnd - xStart) * u0;
+          const x1 = xStart + (xEnd - xStart) * u1;
+          const y0 = getSongakRoY(x0) + 0.084;
+          const y1 = getSongakRoY(x1) + 0.084;
+          // TL=(x0,y0,zFar) BL=(x0,y0,zNear) BR=(x1,y1,zNear) TR=(x1,y1,zFar)
+          pos.push(x0, y0, zFar, x0, y0, zNear, x1, y1, zNear);
+          pos.push(x0, y0, zFar, x1, y1, zNear, x1, y1, zFar);
+          uv.push(u0, 1, u0, 0, u1, 0);
+          uv.push(u0, 1, u1, 0, u1, 1);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.computeVertexNormals();
+        const mat = new THREE.MeshStandardMaterial({
+          map: createRoadDirectionTexture(label, arrowDir),
+          transparent: true,
+          roughness: 0.72,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+          side: THREE.DoubleSide,
+          emissive: new THREE.Color(0x475569),
+          emissiveIntensity: 0.14
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.renderOrder = 3;
         scene.add(mesh);
         return mesh;
       }
@@ -3475,21 +3654,32 @@
 
       // ==================== 4. 지형 높이 함수 & 공용 재질 팔레트 ====================
       function getSongakRoY(x) {
-        if (x <= 4.5) return UPPER_Y;
-        if (x >= 18.5) return UPPER_Y - 1.95;
+        if (x <= 4.5) return FIELD_Y;
+        if (x >= 18.5) return FIELD_Y - 1.95;
         const t = (x - 4.5) / 14.0;
         const s = t * t * (3 - 2 * t);
-        return UPPER_Y - 1.95 * s;
+        return FIELD_Y - 1.95 * s;
+      }
+
+      function getWestRoadY(z) {
+        // (1) 제3관 앞 콘크리트 마당(z <= 1.6): 상부 대지(UPPER_Y = 0.0)와 완전 평탄 연결
+        if (z <= 1.6) return UPPER_Y;
+        // (2) 교문·정문 광장(z >= 30.0): 운동장·정문 광장(FIELD_Y = -1.65)과 완전 평탄 연결
+        if (z >= 30.0) return FIELD_Y;
+        // (3) 바로 앞 펜스 시작(z = 1.6)부터 교문(z = 30.0)까지 내려가면서 점점 낮아지는 자연 경사
+        const t = (z - 1.6) / (30.0 - 1.6);
+        const s = t * 0.72 + (t * t * (3 - 2 * t)) * 0.28;
+        return UPPER_Y + (FIELD_Y - UPPER_Y) * s;
       }
 
       function getEastRoadY(z) {
-        // (1) 정문 차단기·운동장·분리수거장 구간(z >= 2.0): 평탄 (0.0m)
-        if (z >= 2.0) return UPPER_Y;
-        // (2) 본관 동측·경비실 앞 구간(2.0 ~ -9.5): 완만하게 상승하여 중정 높이(COURT_Y) 도달
+        // (1) 정문 차단기·운동장·분리수거장 구간(z >= 2.0): 운동장 높이(FIELD_Y = -1.65) 평탄
+        if (z >= 2.0) return FIELD_Y;
+        // (2) 본관 동측·경비실 앞 구간(2.0 ~ -9.5): 운동장 높이(FIELD_Y)에서 중정 높이(COURT_Y)로 완만하게 상승
         if (z >= -9.5) {
           const t = (2.0 - z) / 11.5;
           const s = t * t * (3 - 2 * t);
-          return UPPER_Y + (COURT_Y - UPPER_Y) * s;
+          return FIELD_Y + (COURT_Y - FIELD_Y) * s;
         }
         // (3) 경비실 북측 학교·중정 입구(-9.5 ~ -15.5): 중정과 100% 평탄 밀착 (언덕·턱 없음!)
         if (z >= -15.5) return COURT_Y;
@@ -3553,13 +3743,16 @@
       function buildZone0_BaseTerrainAndSongakRo(mats) {
         const { grassMat, asphaltMat, roadAsphaltMat, concreteMat, whiteLineMat, yellowLineMat } = mats;
 
-        const outerGround = makeBox(240, 0.4, 220, grassMat, 0, UPPER_Y - 2.35, 10, scene, false, true);
+        const outerGround = makeBox(240, 0.4, 220, grassMat, 0, FIELD_Y - 2.35, 10, scene, false, true);
         focusableMeshes.push(outerGround);
 
-        const campusBase = makeBox(86, 2.2, 75.05, grassMat, -1, UPPER_Y - 1.1, -4.475, scene, false, true);
-        focusableMeshes.push(campusBase);
+        // 북측 상부 대지 (본관·제3관·중정·뒷동, z = -42.0 ~ +2.0: 상면 UPPER_Y = 0.0)
+        const campusUpperBase = makeBox(86, 4.0, 44.0, grassMat, -1, UPPER_Y - 2.0, -20.0, scene, false, true);
+        // 남측 하부 대지 (농구장·운동장·정문·분리수거장, z = +2.0 ~ +33.05: 상면 FIELD_Y = -1.65)
+        const campusLowerBase = makeBox(86, 2.4, 31.05, grassMat, -1, FIELD_Y - 1.2, 17.525, scene, false, true);
+        focusableMeshes.push(campusUpperBase, campusLowerBase);
 
-        makeBox(48.5, 2.2, 23.0, grassMat, -19.75, UPPER_Y - 1.1, 44.5, scene, false, true);
+        makeBox(48.5, 2.2, 23.0, grassMat, -19.75, FIELD_Y - 1.1, 44.5, scene, false, true);
 
         const eastFrontPts = [];
         for (let ex = 4.5; ex <= 44; ex += 1.5) {
@@ -3581,10 +3774,19 @@
         makeRibbonRoad(centerY2, 0.1, 0, yellowLineMat, null);
 
         for (let sx = -42; sx <= 40; sx += 5.5) {
-          const sy = getSongakRoY(sx + 1.2);
-          makeBox(2.4, 0.02, 0.1, whiteLineMat, sx + 1.2, sy + 0.072, 38.7, scene, false, false);
-          makeBox(2.4, 0.02, 0.1, whiteLineMat, sx + 1.2, sy + 0.072, 42.3, scene, false, false);
+          const cx = sx + 1.2;
+          const sy = getSongakRoY(cx);
+          // 노면 방향 표시 구간(서측 ← 기지시 / 동측 중흥리 →)은 차선 점선 생략해 글씨 가독성 극대화
+          if (!(cx >= -31.5 && cx <= -21.8)) {
+            makeBox(2.4, 0.02, 0.1, whiteLineMat, cx, sy + 0.072, 38.7, scene, false, false);
+          }
+          if (!(cx >= 20.5 && cx <= 30.2)) {
+            makeBox(2.4, 0.02, 0.1, whiteLineMat, cx, sy + 0.072, 42.3, scene, false, false);
+          }
         }
+        // 송악로 차도 노면 방향 표시 (시야 방해 0% · 실제 주행 차선 기준 서측 ← 기지시 / 동측 중흥리 →)
+        addSongakRoDirectionMark(-30.2, -23.0, 38.65, 2.65, '기지시', 'left');
+        addSongakRoDirectionMark( 21.8,  29.0, 42.35, 2.65, '중흥리', 'right');
 
         const redAntiskidMat = new THREE.MeshStandardMaterial({ color: 0x9c4f53, roughness: 0.88 });
         const greenStripMat = new THREE.MeshStandardMaterial({ map: createGreenArrowStripTexture(0.22), roughness: 0.78 });
@@ -3629,7 +3831,7 @@
           outerWestLanePts.push({ x: -24.85, y: UPPER_Y + 0.45 + (COURT_Y + 0.9) * s, z: wz });
         }
         makeRibbonRoad(outerWestLanePts, 2.6, 0.14, asphaltMat, concreteMat);
-        makeSlopedEmbankment(outerWestLanePts, 2.55, UPPER_Y - 0.1, concreteMat);
+        makeSlopedEmbankment(outerWestLanePts, 2.55, FIELD_Y - 0.2, concreteMat);
 
         // (A) 하부 후면 통로 & 제2관 돌출 타워 사이 야외 주차 베이 (COURT_Y = 2.0m, 동측 x=+4.4 광장 옹벽에서 깔끔히 마감)
         const lowerWestJunction = makeBox(9.6, 0.08, 4.8, asphaltMat, -20.1, COURT_Y + 0.048, -31.2, scene, false, true);
@@ -3988,13 +4190,13 @@
       function buildZone1_GateAndDriveThru(mats) {
         const { asphaltMat, roadAsphaltMat, concreteMat, curbMat, whiteLineMat, yellowLineMat, hazardMat, blackPostMat, brickPlazaMat, sidewalkMat, retainingWallMat, metalMat } = mats;
 
-        const westGatePlaza = makeBox(27.0, 0.1, 8.9, asphaltMat, -8.7, UPPER_Y + 0.05, 32.45, scene, false, true);
+        const westGatePlaza = makeBox(21.0, 0.1, 8.9, asphaltMat, -5.7, FIELD_Y + 0.05, 32.45, scene, false, true);
         focusableMeshes.push(westGatePlaza);
-        const eastUpperPlaza = makeBox(13.6, 0.1, 5.05, asphaltMat, 11.3, UPPER_Y + 0.05, 30.525, scene, false, true);
+        const eastUpperPlaza = makeBox(13.6, 0.1, 5.05, asphaltMat, 11.3, FIELD_Y + 0.05, 30.525, scene, false, true);
         focusableMeshes.push(eastUpperPlaza);
 
         for (let cx = -11.3; cx <= -1.1; cx += 0.92) {
-          makeBox(0.48, 0.02, 2.4, whiteLineMat, cx, UPPER_Y + 0.108, 35.65, scene, false, false);
+          makeBox(0.48, 0.02, 2.4, whiteLineMat, cx, FIELD_Y + 0.108, 35.65, scene, false, false);
         }
 
         const granPillarMat = new THREE.MeshStandardMaterial({ map: createGraniteTexture('#cfd4da', 1, 2), roughness: 0.72 });
@@ -4006,114 +4208,113 @@
           { x: 0.0,   type: 'eastEnd' }
         ];
         pillarSpecs.forEach((p) => {
-          makeBox(1.55, 2.35, 1.12, granPillarMat, p.x, UPPER_Y + 1.22, 34.4, scene);
-          makeBox(1.58, 0.14, 1.15, darkBandMat, p.x, UPPER_Y + 1.86, 34.4, scene, false, false);
-          makeBox(1.58, 0.14, 1.15, darkBandMat, p.x, UPPER_Y + 0.88, 34.4, scene, false, false);
-          makeBox(1.72, 0.2, 1.26, granPillarMat, p.x, UPPER_Y + 2.46, 34.4, scene);
-          makeBox(1.42, 0.14, 1.0, granPillarMat, p.x, UPPER_Y + 2.62, 34.4, scene);
+          makeBox(1.55, 2.35, 1.12, granPillarMat, p.x, FIELD_Y + 1.22, 34.4, scene);
+          makeBox(1.58, 0.14, 1.15, darkBandMat, p.x, FIELD_Y + 1.86, 34.4, scene, false, false);
+          makeBox(1.58, 0.14, 1.15, darkBandMat, p.x, FIELD_Y + 0.88, 34.4, scene, false, false);
+          makeBox(1.72, 0.2, 1.26, granPillarMat, p.x, FIELD_Y + 2.46, 34.4, scene);
+          makeBox(1.42, 0.14, 1.0, granPillarMat, p.x, FIELD_Y + 2.62, 34.4, scene);
           if (p.type === 'addr165') {
             const addrMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('165', '#1d4ed8', '#ffffff', '#ffffff') });
-            makeBox(0.56, 0.44, 0.06, addrMat, p.x, UPPER_Y + 2.02, 34.98, scene, false, false);
+            makeBox(0.56, 0.44, 0.06, addrMat, p.x, FIELD_Y + 2.02, 34.98, scene, false, false);
           } else if (p.type === 'mainName') {
             const signMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('송악중학교', '#1f2937', '#f8fafc', '#94a3b8') });
-            makeBox(1.18, 0.42, 0.06, signMat, p.x, UPPER_Y + 1.98, 34.98, scene, false, false);
+            makeBox(1.18, 0.42, 0.06, signMat, p.x, FIELD_Y + 1.98, 34.98, scene, false, false);
           } else if (p.type === 'eastEnd') {
             const signMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('송악중학교', '#1f2937', '#f8fafc', '#94a3b8') });
-            makeBox(1.05, 0.36, 0.06, signMat, p.x, UPPER_Y + 1.98, 34.98, scene, false, false);
+            makeBox(1.05, 0.36, 0.06, signMat, p.x, FIELD_Y + 1.98, 34.98, scene, false, false);
             const noEntryMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('등하교 차량 진입금지', '#eff6ff', '#1d4ed8', '#2563eb') });
-            const noEntryBoard = makeBox(0.66, 0.96, 0.06, noEntryMat, p.x + 1.05, UPPER_Y + 0.56, 34.72, scene, false, false);
+            const noEntryBoard = makeBox(0.66, 0.96, 0.06, noEntryMat, p.x + 1.05, FIELD_Y + 0.56, 34.72, scene, false, false);
             noEntryBoard.rotation.x = -0.22;
             noEntryBoard.rotation.y = 0.25;
           }
         });
-        makeBox(3.4, 2.25, 2.4, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.65 }), -24.8, UPPER_Y + 1.15, 33.1, scene);
-        makeBox(0.45, 0.02, 2.2, yellowLineMat, -17.7, UPPER_Y + 0.106, 32.8, scene, false, false);
+        // (좌측 교문 옆 파란색 가건물 및 불필요한 노란 노면 띠 삭제 완료)
 
         const exitLbl = createLabelSprite('🌲 정문 (출구)', '#047857', '#ffffff', 2.6, 0.62);
-        exitLbl.position.set(-6.2, UPPER_Y + 2.3, 34.6);
+        exitLbl.position.set(-6.2, FIELD_Y + 2.3, 34.6);
         scene.add(exitLbl);
 
-        makeBox(5.6, 0.13, 3.0, sidewalkMat, -13.9, UPPER_Y + 0.075, 32.5, scene, false, true);
-        makeBox(5.6, 0.13, 4.4, brickPlazaMat, -13.9, UPPER_Y + 0.075, 28.8, scene, false, true);
-        makeBox(0.18, 0.16, 7.4, curbMat, -11.05, UPPER_Y + 0.09, 30.3, scene, false, true);
-        makeBox(0.18, 0.16, 7.4, curbMat, -16.75, UPPER_Y + 0.09, 30.3, scene, false, true);
+        makeBox(5.6, 0.13, 3.0, sidewalkMat, -13.9, FIELD_Y + 0.075, 32.5, scene, false, true);
+        makeBox(5.6, 0.13, 4.4, brickPlazaMat, -13.9, FIELD_Y + 0.075, 28.8, scene, false, true);
+        makeBox(0.18, 0.16, 7.4, curbMat, -11.05, FIELD_Y + 0.09, 30.3, scene, false, true);
+        makeBox(0.18, 0.16, 7.4, curbMat, -16.75, FIELD_Y + 0.09, 30.3, scene, false, true);
 
-        addPineTree(-13.3, UPPER_Y + 0.14, 33.1, 1.05);
-        addPineTree(-15.4, UPPER_Y + 0.14, 32.4, 0.92);
-        addPineTree(-16.1, UPPER_Y + 0.14, 30.8, 0.82);
+        addPineTree(-13.3, FIELD_Y + 0.14, 33.1, 1.05);
+        addPineTree(-15.4, FIELD_Y + 0.14, 32.4, 0.92);
+        addPineTree(-15.5, FIELD_Y + 0.14, 30.8, 0.82);
 
         const pavX = -14.8, pavZ = 29.4;
-        makeBox(3.1, 0.32, 3.1, new THREE.MeshStandardMaterial({ color: 0x7c4d2f, roughness: 0.85 }), pavX, UPPER_Y + 0.24, pavZ, scene);
+        makeBox(3.1, 0.32, 3.1, new THREE.MeshStandardMaterial({ color: 0x7c4d2f, roughness: 0.85 }), pavX, FIELD_Y + 0.24, pavZ, scene);
         [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]].forEach(([ox, oz]) => {
-          makeBox(0.2, 2.25, 0.2, new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.85 }), pavX + ox, UPPER_Y + 1.48, pavZ + oz, scene);
+          makeBox(0.2, 2.25, 0.2, new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.85 }), pavX + ox, FIELD_Y + 1.48, pavZ + oz, scene);
         });
         const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(2.75, 1.32, 4), new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.78 }));
         pavRoof.rotation.y = Math.PI * 0.25;
-        pavRoof.position.set(pavX, UPPER_Y + 3.18, pavZ);
+        pavRoof.position.set(pavX, FIELD_Y + 3.18, pavZ);
         pavRoof.castShadow = true;
         scene.add(pavRoof);
 
         const gkX = -11.9, gkZ = 27.1;
         const darkStoneCurbMat = new THREE.MeshStandardMaterial({ map: createGraniteTexture('#575d65', 2, 1), roughness: 0.88 });
         const woodBenchMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.88 });
-        makeBox(3.8, 0.34, 2.5, darkStoneCurbMat, gkX, UPPER_Y + 0.21, gkZ, scene);
-        makeBox(3.85, 0.08, 0.34, woodBenchMat, gkX, UPPER_Y + 0.42, gkZ + 1.15, scene);
+        makeBox(3.8, 0.34, 2.5, darkStoneCurbMat, gkX, FIELD_Y + 0.21, gkZ, scene);
+        makeBox(3.85, 0.08, 0.34, woodBenchMat, gkX, FIELD_Y + 0.42, gkZ + 1.15, scene);
         const boothWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f0ec, roughness: 0.72 });
         const boothTrimMat = new THREE.MeshStandardMaterial({ color: 0x7f2626, roughness: 0.65 });
-        makeBox(1.9, 2.15, 1.65, boothWhiteMat, gkX, UPPER_Y + 1.44, gkZ - 0.1, scene);
+        makeBox(1.9, 2.15, 1.65, boothWhiteMat, gkX, FIELD_Y + 1.44, gkZ - 0.1, scene);
         [[-0.95, 0.82], [0.95, 0.82], [-0.95, -0.82], [0.95, -0.82]].forEach(([ox, oz]) => {
-          makeBox(0.12, 2.18, 0.12, boothTrimMat, gkX + ox, UPPER_Y + 1.44, gkZ - 0.1 + oz, scene);
+          makeBox(0.12, 2.18, 0.12, boothTrimMat, gkX + ox, FIELD_Y + 1.44, gkZ - 0.1 + oz, scene);
         });
-        makeBox(2.08, 0.28, 1.82, boothWhiteMat, gkX, UPPER_Y + 2.62, gkZ - 0.1, scene);
+        makeBox(2.08, 0.28, 1.82, boothWhiteMat, gkX, FIELD_Y + 2.62, gkZ - 0.1, scene);
         const guardSign = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('학교지킴이실', '#f8fafc', '#1e293b', '#e2e8f0') });
-        makeBox(1.96, 0.24, 0.06, guardSign, gkX, UPPER_Y + 2.62, gkZ + 0.84, scene, false, false);
-        makeBox(0.76, 1.68, 0.06, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 }), gkX - 0.34, UPPER_Y + 1.24, gkZ + 0.76, scene, false, false);
-        makeBox(0.42, 0.82, 0.06, createGlassMaterial(0x3b6e8c, { roughness: 0.14, metalness: 0.74 }), gkX + 0.45, UPPER_Y + 1.54, gkZ + 0.76, scene, false, false);
-        makeBox(0.55, 0.62, 0.46, new THREE.MeshStandardMaterial({ color: 0xd6b59a, roughness: 0.8 }), gkX + 1.28, UPPER_Y + 0.68, gkZ + 0.1, scene);
+        makeBox(1.96, 0.24, 0.06, guardSign, gkX, FIELD_Y + 2.62, gkZ + 0.84, scene, false, false);
+        makeBox(0.76, 1.68, 0.06, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 }), gkX - 0.34, FIELD_Y + 1.24, gkZ + 0.76, scene, false, false);
+        makeBox(0.42, 0.82, 0.06, createGlassMaterial(0x3b6e8c, { roughness: 0.14, metalness: 0.74 }), gkX + 0.45, FIELD_Y + 1.54, gkZ + 0.76, scene, false, false);
+        makeBox(0.55, 0.62, 0.46, new THREE.MeshStandardMaterial({ color: 0xd6b59a, roughness: 0.8 }), gkX + 1.28, FIELD_Y + 0.68, gkZ + 0.1, scene);
 
         const frontHedgeMat = new THREE.MeshStandardMaterial({ color: 0x3f5e32, roughness: 0.94 });
-        makeBox(19.6, 0.76, 0.82, frontHedgeMat, 0.2, UPPER_Y + 0.48, 27.65, scene);
+        makeBox(19.6, 0.76, 0.82, frontHedgeMat, 0.2, FIELD_Y + 0.48, 27.65, scene);
 
         const hDropMat = new THREE.MeshStandardMaterial({ map: createDropoffZoneTexture('승하차 구역', false), roughness: 0.78 });
         const vDropMat = new THREE.MeshStandardMaterial({ map: createDropoffZoneTexture('승하차구역', true), roughness: 0.78 });
-        makeBox(7.8, 0.02, 1.65, hDropMat, -1.6, UPPER_Y + 0.108, 28.95, scene, false, true);
-        makeBox(1.45, 0.02, 4.5, vDropMat, -10.15, UPPER_Y + 0.108, 31.15, scene, false, true);
+        makeBox(7.8, 0.02, 1.65, hDropMat, -1.6, FIELD_Y + 0.108, 28.95, scene, false, true);
+        makeBox(1.45, 0.02, 4.5, vDropMat, -10.15, FIELD_Y + 0.108, 31.15, scene, false, true);
 
         const dropSignPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.25, 8), metalMat);
-        dropSignPole.position.set(-11.2, UPPER_Y + 1.18, 33.4);
+        dropSignPole.position.set(-11.2, FIELD_Y + 1.18, 33.4);
         scene.add(dropSignPole);
         const dropSignDisc = new THREE.Mesh(
           new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16),
           new THREE.MeshStandardMaterial({ map: createTextBoardTexture('학생 승·하차', '#ffffff', '#1e3a8a', '#1d4ed8') })
         );
         dropSignDisc.rotation.x = Math.PI * 0.5;
-        dropSignDisc.position.set(-11.2, UPPER_Y + 2.22, 33.4);
+        dropSignDisc.position.set(-11.2, FIELD_Y + 2.22, 33.4);
         scene.add(dropSignDisc);
-        [[-8.95, 31.3], [-8.95, 29.8], [-6.6, 29.2], [-4.8, 29.5], [3.2, 29.4]].forEach(([cx, cz]) => addTrafficCone(cx, UPPER_Y + 0.1, cz));
+        [[-8.95, 31.3], [-8.95, 29.8], [-6.6, 29.2], [-4.8, 29.5], [3.2, 29.4]].forEach(([cx, cz]) => addTrafficCone(cx, FIELD_Y + 0.1, cz));
 
-        makeBox(2.9, 0.34, 1.85, darkStoneCurbMat, 2.25, UPPER_Y + 0.2, 34.0, scene);
-        makeBox(2.6, 0.62, 1.55, new THREE.MeshStandardMaterial({ color: 0x6e3b33, roughness: 0.92 }), 2.25, UPPER_Y + 0.56, 34.0, scene);
-        addMetasequoia(1.75, UPPER_Y + 0.25, 33.85, 1.32);
-        addMetasequoia(2.95, UPPER_Y + 0.25, 33.75, 1.24);
+        makeBox(2.9, 0.34, 1.85, darkStoneCurbMat, 2.25, FIELD_Y + 0.2, 34.0, scene);
+        makeBox(2.6, 0.62, 1.55, new THREE.MeshStandardMaterial({ color: 0x6e3b33, roughness: 0.92 }), 2.25, FIELD_Y + 0.56, 34.0, scene);
+        addMetasequoia(1.75, FIELD_Y + 0.25, 33.85, 1.32);
+        addMetasequoia(2.95, FIELD_Y + 0.25, 33.75, 1.24);
 
         const bsX = 4.65, bsZ = 35.15;
-        makeBox(3.4, 0.08, 1.75, new THREE.MeshStandardMaterial({ color: 0x3f8c6e, roughness: 0.85 }), bsX, UPPER_Y + 0.05, bsZ + 0.1, scene, false, true);
+        makeBox(3.4, 0.08, 1.75, new THREE.MeshStandardMaterial({ color: 0x3f8c6e, roughness: 0.85 }), bsX, FIELD_Y + 0.05, bsZ + 0.1, scene, false, true);
         const smartShelterMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.45, metalness: 0.35 });
-        makeBox(2.65, 2.28, 1.32, smartShelterMat, bsX + 0.2, UPPER_Y + 1.2, bsZ, scene);
-        makeBox(2.25, 1.48, 0.06, createGlassMaterial(0x6488a8, { roughness: 0.14, metalness: 0.68, transparent: true, opacity: 0.58, nightEmissive: 0xffe4a8 }), bsX + 0.2, UPPER_Y + 1.15, bsZ + 0.68, scene, false, false);
-        makeBox(0.58, 1.55, 0.52, new THREE.MeshStandardMaterial({ color: 0x7c8a86, roughness: 0.5 }), bsX - 1.38, UPPER_Y + 0.84, bsZ + 0.15, scene);
+        makeBox(2.65, 2.28, 1.32, smartShelterMat, bsX + 0.2, FIELD_Y + 1.2, bsZ, scene);
+        makeBox(2.25, 1.48, 0.06, createGlassMaterial(0x6488a8, { roughness: 0.14, metalness: 0.68, transparent: true, opacity: 0.58, nightEmissive: 0xffe4a8 }), bsX + 0.2, FIELD_Y + 1.15, bsZ + 0.68, scene, false, false);
+        makeBox(0.58, 1.55, 0.52, new THREE.MeshStandardMaterial({ color: 0x7c8a86, roughness: 0.5 }), bsX - 1.38, FIELD_Y + 0.84, bsZ + 0.15, scene);
         const bsLbl = createLabelSprite('🚌 송악중학교 버스정류장', '#1d4ed8', '#ffffff', 3.4, 0.65);
-        bsLbl.position.set(bsX + 0.1, UPPER_Y + 3.25, bsZ);
+        bsLbl.position.set(bsX + 0.1, FIELD_Y + 3.25, bsZ);
         scene.add(bsLbl);
 
         const rampPts = [];
         const pinkRampPts = [];
         const rampCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(17.2, getSongakRoY(17.2) + 0.06, 36.85),
-          new THREE.Vector3(13.8, -1.25, 35.35),
-          new THREE.Vector3(10.2, -0.58, 34.65),
-          new THREE.Vector3(7.2,  -0.12, 33.65),
-          new THREE.Vector3(5.6,  UPPER_Y + 0.085, 31.35)
+          new THREE.Vector3(13.8, FIELD_Y - 1.25, 35.35),
+          new THREE.Vector3(10.2, FIELD_Y - 0.58, 34.65),
+          new THREE.Vector3(7.2,  FIELD_Y - 0.12, 33.65),
+          new THREE.Vector3(5.6,  FIELD_Y + 0.085, 31.35)
         ]);
         for (let i = 0; i <= 24; i++) {
           const p = rampCurve.getPoint(i / 24);
@@ -4121,7 +4322,7 @@
           pinkRampPts.push({ x: p.x, y: p.y + 0.025, z: p.z });
         }
         makeRibbonRoad(rampPts, 3.1, 0.16, roadAsphaltMat, concreteMat);
-        makeSlopedEmbankment(rampPts, 3.04, UPPER_Y - 2.35, concreteMat);
+        makeSlopedEmbankment(rampPts, 3.04, FIELD_Y - 2.35, concreteMat);
 
         const entryPadPts = [];
         for (let px = 14.8; px <= 21.2; px += 1.0) {
@@ -4134,19 +4335,19 @@
           { x: 24.0, y: getSongakRoY(24.0) + 0.086, z: 37.85 },
           { x: 19.6, y: getSongakRoY(19.6) + 0.086, z: 37.35 },
           ...pinkRampPts,
-          { x: 3.4,  y: UPPER_Y + 0.115, z: 30.85 },
-          { x: -3.2, y: UPPER_Y + 0.115, z: 30.65 },
-          { x: -6.2, y: UPPER_Y + 0.115, z: 30.95 },
-          { x: -7.5, y: UPPER_Y + 0.115, z: 32.35 },
-          { x: -7.5, y: UPPER_Y + 0.115, z: 36.35 }
+          { x: 3.4,  y: FIELD_Y + 0.115, z: 30.85 },
+          { x: -3.2, y: FIELD_Y + 0.115, z: 30.65 },
+          { x: -6.2, y: FIELD_Y + 0.115, z: 30.95 },
+          { x: -7.5, y: FIELD_Y + 0.115, z: 32.35 },
+          { x: -7.5, y: FIELD_Y + 0.115, z: 36.35 }
         ];
         makeRibbonRoad(fullPinkPts, 0.56, 0, pinkArrowMat, null);
 
         const innerWhiteGuide = [
-          { x: 3.0,  y: UPPER_Y + 0.112, z: 31.85 },
-          { x: -4.2, y: UPPER_Y + 0.112, z: 31.85 },
-          { x: -5.8, y: UPPER_Y + 0.112, z: 32.75 },
-          { x: -6.0, y: UPPER_Y + 0.112, z: 34.45 }
+          { x: 3.0,  y: FIELD_Y + 0.112, z: 31.85 },
+          { x: -4.2, y: FIELD_Y + 0.112, z: 31.85 },
+          { x: -5.8, y: FIELD_Y + 0.112, z: 32.75 },
+          { x: -6.0, y: FIELD_Y + 0.112, z: 34.45 }
         ];
         makeRibbonRoad(innerWhiteGuide, 0.12, 0, whiteLineMat, null);
 
@@ -4158,19 +4359,19 @@
         ];
         makeRibbonRoad(leftTurnPinkPts, 0.48, 0, new THREE.MeshStandardMaterial({ map: createPinkArrowTexture(0.24), roughness: 0.72 }), null);
 
-        makeBox(8.4, 2.35, 0.46, retainingWallMat, 12.4, UPPER_Y - 1.1, 33.05, scene);
-        addGroundAOLine(12.4, UPPER_Y + 0.11, 33.05, 8.6, 0.55, false, scene);
-        makeBox(6.0, 0.76, 0.14, hazardMat, 11.4, UPPER_Y + 0.22, 33.32, scene);
-        makeBox(1.15, 0.92, 0.85, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5 }), 9.5, UPPER_Y + 0.52, 32.3, scene);
-        makeBox(1.1, 0.95, 0.82, yellowLineMat, 10.8, UPPER_Y + 0.54, 32.3, scene);
-        addTrafficCone(8.2, UPPER_Y + 0.1, 32.3);
+        makeBox(8.4, 2.35, 0.46, retainingWallMat, 12.4, FIELD_Y - 1.1, 33.05, scene);
+        addGroundAOLine(12.4, FIELD_Y + 0.11, 33.05, 8.6, 0.55, false, scene);
+        makeBox(6.0, 0.76, 0.14, hazardMat, 11.4, FIELD_Y + 0.22, 33.32, scene);
+        makeBox(1.15, 0.92, 0.85, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5 }), 9.5, FIELD_Y + 0.52, 32.3, scene);
+        makeBox(1.1, 0.95, 0.82, yellowLineMat, 10.8, FIELD_Y + 0.54, 32.3, scene);
+        addTrafficCone(8.2, FIELD_Y + 0.1, 32.3);
         const conePt1 = rampCurve.getPoint(0.24);
         const conePt2 = rampCurve.getPoint(0.42);
         addTrafficCone(conePt1.x + 0.35, conePt1.y, conePt1.z - 1.15);
         addTrafficCone(conePt2.x + 0.25, conePt2.y, conePt2.z - 1.15);
 
         const dtLbl = createLabelSprite('🚗 드라이브스루 진입', '#db2777', '#ffffff', 3.2, 0.66);
-        dtLbl.position.set(11.4, UPPER_Y + 1.85, 34.2);
+        dtLbl.position.set(11.4, FIELD_Y + 1.85, 34.2);
         scene.add(dtLbl);
 
         const greenWalkPts = [];
@@ -4203,34 +4404,173 @@
        * [ZONE 2] 좌측 진입로 · 신설 주차장 · 상단 아스팔트 회차 구간
        * ========================================================================= */
       function buildZone2_WestRoadAndParking(mats) {
-        const { asphaltMat, concreteMat, curbMat, whiteLineMat, yellowLineMat, hazardMat, blackPostMat, waveRailMat, whiteFenceMat, retainingWallMat } = mats;
+        const { asphaltMat, roadAsphaltMat, concreteMat, curbMat, whiteLineMat, yellowLineMat, hazardMat, blackPostMat, waveRailMat, whiteFenceMat, retainingWallMat } = mats;
 
-        // (1) 좌측 진입로 (정문 z=34.4 -> 제3관 전면 콘크리트 마당 z=+1.6, 폭 5.8m: x=-22.6 ~ -16.8, 사진 3·4·5번 고증)
-        const westRoad = makeBox(5.8, 0.1, 33.2, asphaltMat, -19.7, UPPER_Y + 0.05, 18.2, scene, false, true);
-        focusableMeshes.push(westRoad);
-        makeBox(5.8, 0.1, 4.4, asphaltMat, -19.7, UPPER_Y + 0.05, 36.2, scene, false, true);
+        // (1) 좌측 경사 진입로 (제3관 앞 마당 z=+1.5 -> 좌측 교문 기둥 사이 z=34.4 -> 송악로 z=37.1 가각전제까지 단차·이음새 0% 단일 연속 도로!)
+        const getWestRoadEdges = (wz) => {
+          let xL = -22.60;
+          let xR = -16.80;
+          if (wz > 26.5 && wz <= 33.8) {
+            const t = (wz - 26.5) / (33.8 - 26.5);
+            const s = t * t * (3 - 2 * t);
+            xL = -22.60 + (-21.46 - (-22.60)) * s;
+            xR = -16.80 + (-16.96 - (-16.80)) * s;
+          } else if (wz > 33.8 && wz <= 35.0) {
+            xL = -21.46;
+            xR = -16.96;
+          } else if (wz > 35.0) {
+            const t = Math.min(1, (wz - 35.0) / 2.1);
+            const f = t * t;
+            xL = -21.46 + (-23.15 - (-21.46)) * f;
+            xR = -16.96 + (-15.65 - (-16.96)) * f;
+          }
+          return { xL, xR };
+        };
 
-        // 진입로 양측 흰색 길가장자리 실선 (서측 x=-22.35, 동측 x=-17.05) + 노란 '서행' 노면 표시 + 라바콘 2기 (사진 3·4번 고증)
-        makeBox(0.11, 0.02, 10.2, whiteLineMat, -22.35, UPPER_Y + 0.106, 6.7, scene, false, false);
-        makeBox(0.11, 0.02, 24.8, whiteLineMat, -17.05, UPPER_Y + 0.106, 14.2, scene, false, false);
+        const westRoadRows = [];
+        const westSlopeRows = [];
+        const eastWhiteLinePts = [];
+        const westWhiteLineUpperPts = [];
+        const westWhiteLineLowerPts = [];
+        const westLowerCurbPts = [];
+        const zSteps = [];
+        for (let wz = 1.5; wz < 37.1; wz += 0.8) zSteps.push(Number(wz.toFixed(2)));
+        zSteps.push(37.1);
+
+        zSteps.forEach((wz) => {
+          const wy = getWestRoadY(wz);
+          const { xL, xR } = getWestRoadEdges(wz);
+          const row = { xL, xR, y: wy + 0.058, z: wz };
+          westRoadRows.push(row);
+          if (wz <= 30.6) westSlopeRows.push(row);
+          if (wz >= 1.7 && wz <= 34.4) {
+            eastWhiteLinePts.push({ x: xR - 0.24, y: wy + 0.076, z: wz });
+          }
+          if (wz >= 1.7 && wz <= 11.6) {
+            westWhiteLineUpperPts.push({ x: xL + 0.24, y: wy + 0.076, z: wz });
+          }
+          if (wz >= 19.3 && wz <= 34.4) {
+            westWhiteLineLowerPts.push({ x: xL + 0.24, y: wy + 0.076, z: wz });
+            westLowerCurbPts.push({ x: xL - 0.14, y: wy + 0.15, z: wz });
+          }
+        });
+
+        const westRoad = makeCustomWidthRoad(westRoadRows, 0.14, roadAsphaltMat, concreteMat);
+        if (westRoad) focusableMeshes.push(westRoad);
+        makeCustomWidthEmbankment(westSlopeRows, FIELD_Y - 0.2, concreteMat);
+
+        // 경사 도로 양측 흰색 실선 + 하부 서측 화강암 연석 + 교문 앞 정지선 + 노란 '서행' 노면 표시 + 라바콘 2기
+        makeRibbonRoad(eastWhiteLinePts, 0.11, 0, whiteLineMat, null);
+        makeRibbonRoad(westWhiteLineUpperPts, 0.11, 0, whiteLineMat, null);
+        makeRibbonRoad(westWhiteLineLowerPts, 0.11, 0, whiteLineMat, null);
+        makeRibbonRoad(westLowerCurbPts, 0.28, 0.15, curbMat, concreteMat);
+        makeBox(3.8, 0.02, 0.22, whiteLineMat, -19.21, FIELD_Y + 0.074, 35.65, scene, false, false);
+        const slowY = getWestRoadY(13.8);
+        const slowSlope = Math.atan2(getWestRoadY(14.8) - getWestRoadY(12.8), 2.0);
         const slowRoadMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('서 행', '#525963', '#facc15', '#525963'), roughness: 0.85 });
-        const slowRoadMark = makeBox(1.25, 0.02, 2.4, slowRoadMat, -17.85, UPPER_Y + 0.106, 13.8, scene, false, false);
+        const slowRoadMark = makeBox(1.25, 0.02, 2.4, slowRoadMat, -17.85, slowY + 0.085, 13.8, scene, false, false);
+        slowRoadMark.rotation.order = 'YXZ';
         slowRoadMark.rotation.y = Math.PI * 0.5;
-        addTrafficCone(-17.15, UPPER_Y + 0.1, 10.6);
-        addTrafficCone(-17.15, UPPER_Y + 0.1, 11.4);
+        slowRoadMark.rotation.z = slowSlope;
+        addTrafficCone(-17.15, getWestRoadY(10.6) + 0.07, 10.6);
+        addTrafficCone(-17.15, getWestRoadY(11.4) + 0.07, 11.4);
 
-        // (2) 진입로 동측 전체 콘크리트 연석 + 검정 기둥·은색 웨이브 난간 (z = +1.8 ~ +26.4, 농구장·운동장 서측 전구간! 사진 1·3·4번 고증)
-        makeBox(0.28, 0.22, 24.8, curbMat, -16.65, UPPER_Y + 0.11, 14.2, scene, true, true);
-        for (let wrz = 26.2; wrz >= 1.8; wrz -= 1.85) {
-          makeBox(0.09, 0.90, 0.09, blackPostMat, -16.65, UPPER_Y + 0.62, wrz, scene, false, false);
+        // (2) 진입로 동측 옹벽(운동장 단차 마감) + 콘크리트 연석 + 검정 기둥(노란 상단 캡) & 2단 아치형 은색 웨이브 난간 (사진 image_1838c7 1:1 고증!)
+        const eastRetainTopPts = [];
+        const eastCurbTopPts = [];
+        for (let wz = 1.6; wz <= 26.8; wz += 0.8) {
+          const wy = getWestRoadY(wz);
+          eastRetainTopPts.push({ x: -16.62, y: wy + 0.04, z: wz });
+          eastCurbTopPts.push({ x: -16.65, y: wy + 0.18, z: wz });
         }
-        makeBox(0.06, 0.055, 24.6, waveRailMat, -16.65, UPPER_Y + 0.96, 14.0, scene, false, false);
-        makeBox(0.06, 0.05,  24.6, waveRailMat, -16.65, UPPER_Y + 0.64, 14.0, scene, false, false);
+        // 하부 자연석/블록 옹벽 (위: 경사 도로 ~ 아래: 운동장 바닥 FIELD_Y, 교문으로 내려갈수록 자연스럽게 낮아짐!)
+        makeSlopedEmbankment(eastRetainTopPts, 0.44, FIELD_Y - 0.12, retainingWallMat);
+        // 상부 콘크리트 연석 (도로면보다 살짝 높게 올라온 테두리)
+        makeRibbonRoad(eastCurbTopPts, 0.36, 0.18, curbMat, concreteMat);
+        addGroundAOLine(-16.25, FIELD_Y + 0.085, 14.2, 25.4, 0.65, true, scene);
 
-        // (3) 제3관 남측 전면 밝은 회색 콘크리트 마당 (x = -23.1 ~ -15.6, z = -3.8 ~ +1.6: 사진 1·2·6번 1:1 고증!)
+        // 바로 앞 펜스 시작점(z = 1.6, 사진 전경 좌측!) 사다리꼴 콘크리트 옹벽 날개벽 + 제3관 마당~스탠드 계단 사이 단차 옹벽 마감
+        const wingShape = new THREE.Shape();
+        wingShape.moveTo(0, FIELD_Y - 0.08);
+        wingShape.lineTo(0, UPPER_Y + 0.24);
+        wingShape.lineTo(0.28, UPPER_Y + 0.24);
+        wingShape.lineTo(0.95, FIELD_Y + 0.36);
+        wingShape.lineTo(0.95, FIELD_Y - 0.08);
+        wingShape.closePath();
+        const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.42, bevelEnabled: false });
+        const wingMesh = new THREE.Mesh(wingGeo, concreteMat);
+        wingMesh.position.set(-16.82, 0, 1.38);
+        wingMesh.castShadow = true;
+        wingMesh.receiveShadow = true;
+        scene.add(wingMesh);
+        // 제3관 마당 남동 모서리(x: -16.65 ~ -14.85, z = 1.6~2.0) 단차 옹벽 (상부 UPPER_Y -> 하부 FIELD_Y 빈틈 0%!)
+        const dropH = UPPER_Y - FIELD_Y;
+        makeBox(1.85, dropH + 0.12, 0.44, retainingWallMat, -15.72, FIELD_Y + dropH * 0.5, 1.78, scene, true, true);
+        makeBox(1.92, 0.14, 0.52, curbMat, -15.72, UPPER_Y + 0.06, 1.78, scene, true, true);
+
+        // 검정 기둥 + 노란 상단 캡 + 실제 2단 물결(아치)형 은색 웨이브 난간 (z = 1.8 ~ 26.4)
+        const postZList = [];
+        for (let wrz = 1.8; wrz <= 26.5; wrz += 1.64) {
+          postZList.push(wrz);
+        }
+        const postCylGeo = new THREE.CylinderGeometry(0.055, 0.06, 0.90, 10);
+        const capCylGeo  = new THREE.CylinderGeometry(0.058, 0.058, 0.09, 10);
+        const waveTubeGeo = new THREE.CylinderGeometry(0.026, 0.026, 1.0, 8);
+        const _upVec = new THREE.Vector3(0, 1, 0);
+        const _pA = new THREE.Vector3();
+        const _pB = new THREE.Vector3();
+        const _dir = new THREE.Vector3();
+
+        postZList.forEach((pz, pi) => {
+          const py = getWestRoadY(pz) + 0.16;
+          const post = new THREE.Mesh(postCylGeo, blackPostMat);
+          post.position.set(-16.65, py + 0.45, pz);
+          post.castShadow = true;
+          scene.add(post);
+          const yCap = new THREE.Mesh(capCylGeo, yellowLineMat);
+          yCap.position.set(-16.65, py + 0.91, pz);
+          scene.add(yCap);
+
+          // 다음 기둥까지 2단 아치형 웨이브 은색 파이프 연결
+          if (pi < postZList.length - 1) {
+            const z0 = pz;
+            const z1 = postZList[pi + 1];
+            const y0 = py;
+            const y1 = getWestRoadY(z1) + 0.16;
+            const segs = 6;
+            [
+              { baseH: 0.52, amp: 0.34 }, // 상단 큰 아치 물결
+              { baseH: 0.28, amp: 0.28 }  // 하단 보조 아치 물결
+            ].forEach(({ baseH, amp }) => {
+              for (let s = 0; s < segs; s++) {
+                const t0 = s / segs;
+                const t1 = (s + 1) / segs;
+                const za = z0 + (z1 - z0) * t0;
+                const zb = z0 + (z1 - z0) * t1;
+                const ya = y0 + (y1 - y0) * t0 + baseH + Math.sin(t0 * Math.PI) * amp;
+                const yb = y0 + (y1 - y0) * t1 + baseH + Math.sin(t1 * Math.PI) * amp;
+                _pA.set(-16.65, ya, za);
+                _pB.set(-16.65, yb, zb);
+                _dir.subVectors(_pB, _pA);
+                const len = _dir.length();
+                const seg = new THREE.Mesh(waveTubeGeo, waveRailMat);
+                seg.scale.set(1, len + 0.015, 1);
+                seg.position.copy(_pA).addScaledVector(_dir, 0.5);
+                seg.quaternion.setFromUnitVectors(_upVec, _dir.normalize());
+                scene.add(seg);
+              }
+            });
+          }
+        });
+
+        // 경사 옹벽 위 태양광 가로등 2기 (사진 image_1838c7 우측 방구망 옆 태양광 가로등 고증!)
+        addSolarLamp(-16.55, getWestRoadY(14.5) + 0.16, 14.5, 4.2, false, Math.PI);
+        addSolarLamp(-16.55, getWestRoadY(23.5) + 0.16, 23.5, 4.2, false, Math.PI);
+
+        // (3) 제3관 남측 전면 밝은 회색 콘크리트 마당 (x = -23.1 ~ -15.6, z = -3.8 ~ +1.6, UPPER_Y = 0.0 유지!)
         const b3ConcretePad = makeBox(7.55, 0.10, 5.45, concreteMat, -19.325, UPPER_Y + 0.055, -1.075, scene, false, true);
         focusableMeshes.push(b3ConcretePad);
-        // 콘크리트 마당 위 원형 맨홀 뚜껑 (사진 1·2번 바닥 고증)
+        // 콘크리트 마당 위 원형 맨홀 뚜껑 (사진 1·2번 & image_1838c7 하단 바닥 고증)
         const manhole = new THREE.Mesh(
           new THREE.CylinderGeometry(0.32, 0.32, 0.03, 14),
           new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.72, metalness: 0.4 })
@@ -4238,70 +4578,89 @@
         manhole.position.set(-18.6, UPPER_Y + 0.105, -0.1);
         scene.add(manhole);
 
-        // (4) 신설 주차장 (진입로 서측 x = -37.2 ~ -22.9, z = +3.4 ~ +19.2 · 양쪽 마주보는 2열 주차 + 넓은 중앙 통로 + 이중 점선 입구! 사진 3·5번 1:1 고증)
-        const parkLot = makeBox(14.3, 0.1, 15.8, asphaltMat, -30.05, UPPER_Y + 0.05, 11.3, scene, false, true);
+        // (4) 신설 주차장 (진입로 서측 x = -37.2 ~ -22.9, z = +3.4 ~ +19.2 · 입구 중앙 높이 PARK_Y로 경사 도로와 자연 연결!)
+        const PARK_Y = getWestRoadY(15.2);
+        const parkBaseH = Math.max(0.25, PARK_Y - FIELD_Y + 0.15);
+        makeBox(14.5, parkBaseH, 16.1, concreteMat, -30.05, PARK_Y - parkBaseH * 0.5, 11.3, scene, true, true);
+        const parkLot = makeBox(14.3, 0.1, 15.8, asphaltMat, -30.05, PARK_Y + 0.05, 11.3, scene, false, true);
         focusableMeshes.push(parkLot);
-        // 신설 주차장 입구 이중 흰색 점선 (x = -22.8 ~ -24.4, z = +11.8 ~ +18.6, 사진 4·5번 고증)
-        for (let dz = 12.1; dz <= 18.5; dz += 1.25) {
-          makeBox(0.11, 0.02, 0.62, whiteLineMat, -22.65, UPPER_Y + 0.108, dz, scene, false, false);
-          makeBox(0.11, 0.02, 0.62, whiteLineMat, -23.55, UPPER_Y + 0.108, dz, scene, false, false);
+
+        // 신설 주차장 입구 경사 진입 연결부 + 이중 흰색 점선 (x = -22.6 ~ -24.4, z = +11.8 ~ +18.6)
+        const parkEntryPts = [];
+        for (let dz = 11.8; dz <= 18.8; dz += 1.0) {
+          parkEntryPts.push({ x: -23.1, y: (getWestRoadY(dz) + PARK_Y) * 0.5 + 0.065, z: dz });
         }
-        // 주차장 입구 남서측 외부 마을길 연결 소로 (사진 4번 우측 소로 고증)
-        const sideVillageLane = makeBox(9.5, 0.08, 2.8, concreteMat, -28.0, UPPER_Y + 0.04, 21.0, scene, false, true);
+        makeRibbonRoad(parkEntryPts, 1.8, 0.12, asphaltMat, concreteMat);
+        for (let dz = 12.1; dz <= 18.5; dz += 1.25) {
+          const dy = (getWestRoadY(dz) + PARK_Y) * 0.5 + 0.09;
+          makeBox(0.11, 0.02, 0.62, whiteLineMat, -22.65, dy, dz, scene, false, false);
+          makeBox(0.11, 0.02, 0.62, whiteLineMat, -23.55, PARK_Y + 0.108, dz, scene, false, false);
+        }
+        // 주차장 입구 남서측 외부 마을길 연결 소로
+        const sideVillageLane = makeBox(9.5, 0.12, 2.8, concreteMat, -28.0, (PARK_Y + FIELD_Y) * 0.5 + 0.06, 21.0, scene, false, true);
         sideVillageLane.rotation.y = 0.24;
+        sideVillageLane.rotation.x = 0.06;
 
         // 신설 주차장 2열 마주보는 흰색 주차 구획선 (북열 z=+4.0~+7.4, 남열 z=+15.2~+18.6, 각 6면)
         for (let px = -35.8; px <= -24.4; px += 2.25) {
-          makeBox(0.09, 0.02, 3.4, whiteLineMat, px, UPPER_Y + 0.106, 5.7, scene, false, false);
-          makeBox(0.09, 0.02, 3.4, whiteLineMat, px, UPPER_Y + 0.106, 16.9, scene, false, false);
+          makeBox(0.09, 0.02, 3.4, whiteLineMat, px, PARK_Y + 0.106, 5.7, scene, false, false);
+          makeBox(0.09, 0.02, 3.4, whiteLineMat, px, PARK_Y + 0.106, 16.9, scene, false, false);
         }
-        makeBox(11.6, 0.02, 0.09, whiteLineMat, -30.1, UPPER_Y + 0.106, 4.0, scene, false, false);
-        makeBox(11.6, 0.02, 0.09, whiteLineMat, -30.1, UPPER_Y + 0.106, 18.6, scene, false, false);
+        makeBox(11.6, 0.02, 0.09, whiteLineMat, -30.1, PARK_Y + 0.106, 4.0, scene, false, false);
+        makeBox(11.6, 0.02, 0.09, whiteLineMat, -30.1, PARK_Y + 0.106, 18.6, scene, false, false);
 
-        // (5) 진입로 서측 콘크리트 연석 + 흰색 메쉬 울타리 (z = +1.4 ~ +11.6, 신설주차장 동측 경계: 사진 3·5번 1:1 고증!)
-        makeBox(0.32, 0.42, 10.4, concreteMat, -22.85, UPPER_Y + 0.21, 6.5, scene, true, true);
-        addGroundAOLine(-22.85, UPPER_Y + 0.11, 6.5, 10.6, 0.5, true, scene);
+        // (5) 진입로 서측 경사 콘크리트 연석·옹벽 + 흰색 메쉬 울타리 (z = +1.4 ~ +11.6, 신설주차장 동측 경계: 도로 경사 추적!)
+        const westCurbPts = [], westFenceTopPts = [], westFenceMidPts = [];
+        for (let wz = 1.4; wz <= 11.7; wz += 0.85) {
+          const wy = getWestRoadY(wz);
+          westCurbPts.push({ x: -22.85, y: wy + 0.40, z: wz });
+          westFenceTopPts.push({ x: -22.85, y: wy + 1.60, z: wz });
+          westFenceMidPts.push({ x: -22.85, y: wy + 0.88, z: wz });
+        }
+        makeSlopedEmbankment(westCurbPts, 0.34, PARK_Y - 0.1, concreteMat);
+        makeRibbonRoad(westCurbPts, 0.36, 0.08, curbMat, concreteMat);
+        makeRibbonRoad(westFenceTopPts, 0.06, 0.04, whiteFenceMat, whiteFenceMat);
+        makeRibbonRoad(westFenceMidPts, 0.06, 0.04, whiteFenceMat, whiteFenceMat);
         for (let wz = 1.5; wz <= 11.6; wz += 1.25) {
-          makeBox(0.06, 1.28, 0.06, whiteFenceMat, -22.85, UPPER_Y + 1.04, wz, scene, false, false);
+          const wy = getWestRoadY(wz);
+          makeBox(0.06, 1.26, 0.06, whiteFenceMat, -22.85, wy + 1.02, wz, scene, false, false);
         }
-        makeBox(0.06, 0.05, 10.3, whiteFenceMat, -22.85, UPPER_Y + 1.62, 6.55, scene, false, false);
-        makeBox(0.06, 0.05, 10.3, whiteFenceMat, -22.85, UPPER_Y + 0.88, 6.55, scene, false, false);
 
-        // 주차장 입구 북측 코너 주황색 탄력봉(볼라드) + 주차장 외곽 흰색 메쉬 울타리 (북변 z=+3.3, 서변 x=-37.2, 남변 z=+19.3)
+        // 주차장 입구 북측 코너 주황색 탄력봉(볼라드) + 주차장 외곽 흰색 메쉬 울타리 (PARK_Y 기준)
         const orangeBol = new THREE.Mesh(
           new THREE.CylinderGeometry(0.075, 0.085, 0.85, 10),
           new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45 })
         );
-        orangeBol.position.set(-22.75, UPPER_Y + 0.45, 11.75);
+        orangeBol.position.set(-22.75, getWestRoadY(11.75) + 0.45, 11.75);
         scene.add(orangeBol);
 
         // 북변 울타리 (z = +3.3, x = -37.2 ~ -22.9)
-        makeBox(14.3, 0.05, 0.05, whiteFenceMat, -30.05, UPPER_Y + 1.28, 3.3, scene, false, false);
-        makeBox(14.3, 0.05, 0.05, whiteFenceMat, -30.05, UPPER_Y + 0.68, 3.3, scene, false, false);
+        makeBox(14.3, 0.05, 0.05, whiteFenceMat, -30.05, PARK_Y + 1.28, 3.3, scene, false, false);
+        makeBox(14.3, 0.05, 0.05, whiteFenceMat, -30.05, PARK_Y + 0.68, 3.3, scene, false, false);
         for (let px = -37.2; px <= -23.0; px += 1.6) {
-          makeBox(0.06, 1.26, 0.06, whiteFenceMat, px, UPPER_Y + 0.68, 3.3, scene, false, false);
+          makeBox(0.06, 1.26, 0.06, whiteFenceMat, px, PARK_Y + 0.68, 3.3, scene, false, false);
         }
-        // 입구 북측 안쪽 짧은 날개 울타리 (z = +11.6, x = -25.4 ~ -22.9, 사진 5번 고증)
-        makeBox(2.6, 0.05, 0.05, whiteFenceMat, -24.15, UPPER_Y + 1.28, 11.6, scene, false, false);
-        makeBox(2.6, 0.05, 0.05, whiteFenceMat, -24.15, UPPER_Y + 0.68, 11.6, scene, false, false);
-        [-25.4, -24.15].forEach((px) => makeBox(0.06, 1.26, 0.06, whiteFenceMat, px, UPPER_Y + 0.68, 11.6, scene, false, false));
-        // 남변 울타리 (z = +19.3, x = -37.2 ~ -24.6, 입구 x=-24.6~-22.8 완전 개방!)
-        makeBox(12.6, 0.05, 0.05, whiteFenceMat, -30.9, UPPER_Y + 1.28, 19.3, scene, false, false);
-        makeBox(12.6, 0.05, 0.05, whiteFenceMat, -30.9, UPPER_Y + 0.68, 19.3, scene, false, false);
+        // 입구 북측 안쪽 짧은 날개 울타리 (z = +11.6, x = -25.4 ~ -22.9)
+        makeBox(2.6, 0.05, 0.05, whiteFenceMat, -24.15, PARK_Y + 1.28, 11.6, scene, false, false);
+        makeBox(2.6, 0.05, 0.05, whiteFenceMat, -24.15, PARK_Y + 0.68, 11.6, scene, false, false);
+        [-25.4, -24.15].forEach((px) => makeBox(0.06, 1.26, 0.06, whiteFenceMat, px, PARK_Y + 0.68, 11.6, scene, false, false));
+        // 남변 울타리 (z = +19.3, x = -37.2 ~ -24.6)
+        makeBox(12.6, 0.05, 0.05, whiteFenceMat, -30.9, PARK_Y + 1.28, 19.3, scene, false, false);
+        makeBox(12.6, 0.05, 0.05, whiteFenceMat, -30.9, PARK_Y + 0.68, 19.3, scene, false, false);
         for (let px = -37.2; px <= -24.6; px += 1.6) {
-          makeBox(0.06, 1.26, 0.06, whiteFenceMat, px, UPPER_Y + 0.68, 19.3, scene, false, false);
+          makeBox(0.06, 1.26, 0.06, whiteFenceMat, px, PARK_Y + 0.68, 19.3, scene, false, false);
         }
         // 서변 울타리 (x = -37.2, z = +3.3 ~ +19.3)
-        makeBox(0.05, 0.05, 16.0, whiteFenceMat, -37.2, UPPER_Y + 1.28, 11.3, scene, false, false);
+        makeBox(0.05, 0.05, 16.0, whiteFenceMat, -37.2, PARK_Y + 1.28, 11.3, scene, false, false);
         for (let pz = 3.3; pz <= 19.3; pz += 1.8) {
-          makeBox(0.06, 1.26, 0.06, whiteFenceMat, -37.2, UPPER_Y + 0.68, pz, scene, false, false);
+          makeBox(0.06, 1.26, 0.06, whiteFenceMat, -37.2, PARK_Y + 0.68, pz, scene, false, false);
         }
 
         const parkLbl = createLabelSprite('🅿️ 신설 주차장', '#1d4ed8', '#ffffff', 2.8, 0.64);
-        parkLbl.position.set(-30.0, UPPER_Y + 2.4, 11.3);
+        parkLbl.position.set(-30.0, PARK_Y + 2.4, 11.3);
         scene.add(parkLbl);
 
-        // (6) 진입로 북서 코너 A형 '차량진입금지' 노랑·검정 바리케이드 (사진 1·3·6번 위치 1:1 고증!)
+        // (6) 진입로 북서 코너 A형 '차량진입금지' 노랑·검정 바리케이드 (UPPER_Y = 0.0 유지!)
         const barGroup = new THREE.Group();
         const barSignMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('차량진입금지', '#f8fafc', '#1e293b', '#facc15') });
         makeBox(1.55, 0.14, 0.14, hazardMat, 0, 0.92, 0, barGroup);
@@ -4316,17 +4675,17 @@
         barGroup.rotation.y = 1.28;
         scene.add(barGroup);
 
-        // (7) 서측 외곽 전봇대 2기 (북서 코너 경사 지주 포함 1기 + 주차장 남측 공터 1기, 사진 1·3·4·5번 고증)
+        // (7) 서측 외곽 전봇대 2기 (북서 코너 UPPER_Y + 주차장 남측 공터 FIELD_Y)
         const uPoleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.78 });
-        [[-24.4, -0.8], [-26.2, 22.8]].forEach(([px, pz], idx) => {
+        [[-24.4, -0.8, UPPER_Y], [-26.2, 22.8, FIELD_Y]].forEach(([px, pz, pyBase], idx) => {
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 8.2, 8), uPoleMat);
-          pole.position.set(px, UPPER_Y + 4.1, pz);
+          pole.position.set(px, pyBase + 4.1, pz);
           pole.castShadow = true;
           scene.add(pole);
-          makeBox(1.5, 0.1, 0.1, uPoleMat, px, UPPER_Y + 7.5, pz, scene, false, false);
+          makeBox(1.5, 0.1, 0.1, uPoleMat, px, pyBase + 7.5, pz, scene, false, false);
           if (idx === 0) {
             const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 6.2, 8), uPoleMat);
-            brace.position.set(px - 0.8, UPPER_Y + 2.8, pz + 0.4);
+            brace.position.set(px - 0.8, pyBase + 2.8, pz + 0.4);
             brace.rotation.z = -0.28;
             scene.add(brace);
           }
@@ -4348,19 +4707,19 @@
           if (ez <= 2.2) eastSlopeEmbPts.push({ x: 15.8, y: ey + 0.064, z: ez });
         }
         makeRibbonRoad(eastRoadPts, 4.6, 0.14, roadAsphaltMat, concreteMat);
-        makeSlopedEmbankment(eastSlopeEmbPts, 4.56, UPPER_Y - 0.1, concreteMat);
+        makeSlopedEmbankment(eastSlopeEmbPts, 4.56, FIELD_Y - 0.1, concreteMat);
 
         // 운동장 동측 보도블록 & 은색 웨이브 난간 & 태양광 가로등
-        makeBox(1.55, 0.14, 24.5, sidewalkMat, 12.7, UPPER_Y + 0.07, 15.6, scene, false, true);
-        makeBox(0.18, 0.16, 24.5, curbMat, 13.5, UPPER_Y + 0.08, 15.6, scene, false, true);
+        makeBox(1.55, 0.14, 24.5, sidewalkMat, 12.7, FIELD_Y + 0.07, 15.6, scene, false, true);
+        makeBox(0.18, 0.16, 24.5, curbMat, 13.5, FIELD_Y + 0.08, 15.6, scene, false, true);
         for (let rz = 4.2; rz <= 26.8; rz += 2.2) {
-          makeBox(0.09, 0.88, 0.09, blackPostMat, 12.0, UPPER_Y + 0.56, rz, scene, false, false);
+          makeBox(0.09, 0.88, 0.09, blackPostMat, 12.0, FIELD_Y + 0.56, rz, scene, false, false);
         }
-        makeBox(0.06, 0.06, 23.0, waveRailMat, 12.0, UPPER_Y + 0.86, 15.5, scene, false, false);
-        makeBox(0.06, 0.05, 23.0, waveRailMat, 12.0, UPPER_Y + 0.54, 15.5, scene, false, false);
-        addSolarLamp(12.2, UPPER_Y + 0.14, 23.5, 4.4);
-        addSolarLamp(12.2, UPPER_Y + 0.14, 15.0, 4.4);
-        addSolarLamp(12.2, UPPER_Y + 0.14, 6.5, 4.4);
+        makeBox(0.06, 0.06, 23.0, waveRailMat, 12.0, FIELD_Y + 0.86, 15.5, scene, false, false);
+        makeBox(0.06, 0.05, 23.0, waveRailMat, 12.0, FIELD_Y + 0.54, 15.5, scene, false, false);
+        addSolarLamp(12.2, FIELD_Y + 0.14, 23.5, 4.4);
+        addSolarLamp(12.2, FIELD_Y + 0.14, 15.0, 4.4);
+        addSolarLamp(12.2, FIELD_Y + 0.14, 6.5, 4.4);
 
         // 경비실 동쪽 도로변 네모 칸 패턴 콘크리트 띠 (경사 도로 노면에 100% 밀착, 현장 사진 고증)
         const ghStripMat = new THREE.MeshStandardMaterial({ map: createSidewalkTexture('#c4c8cc', '#8b929a', 1, 6), roughness: 0.88 });
@@ -4369,55 +4728,55 @@
           ghStripPts.push({ x: 12.92, y: getEastRoadY(gz) + 0.08, z: gz });
         }
         makeRibbonRoad(ghStripPts, 1.25, 0.10, ghStripMat, curbMat);
-        makeSlopedEmbankment(ghStripPts, 1.22, UPPER_Y - 0.1, concreteMat);
+        makeSlopedEmbankment(ghStripPts, 1.22, FIELD_Y - 0.1, concreteMat);
 
         // 차량 차단기 (상단 승하차장 -> 동측 차도 진입 직전)
         const whiteGateBoxMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
         const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
         [12.3, 13.5].forEach((kx) => {
-          makeBox(0.55, 0.24, 0.46, yellowLineMat, kx, UPPER_Y + 0.14, 29.05, scene);
-          makeBox(0.32, 1.35, 0.28, whiteGateBoxMat, kx, UPPER_Y + 0.92, 29.05, scene);
-          makeBox(0.12, 0.24, 0.3, darkMetalMat, kx, UPPER_Y + 1.35, 29.05, scene, false, false);
+          makeBox(0.55, 0.24, 0.46, yellowLineMat, kx, FIELD_Y + 0.14, 29.05, scene);
+          makeBox(0.32, 1.35, 0.28, whiteGateBoxMat, kx, FIELD_Y + 0.92, 29.05, scene);
+          makeBox(0.12, 0.24, 0.3, darkMetalMat, kx, FIELD_Y + 1.35, 29.05, scene, false, false);
         });
-        addTrafficCone(11.75, UPPER_Y + 0.06, 29.05);
-        makeBox(0.12, 0.12, 3.6, hazardMat, 13.65, UPPER_Y + 1.05, 30.85, scene);
+        addTrafficCone(11.75, FIELD_Y + 0.06, 29.05);
+        makeBox(0.12, 0.12, 3.6, hazardMat, 13.65, FIELD_Y + 1.05, 30.85, scene);
         const slowBannerMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('천천히 서행하세요', '#facc15', '#111827', '#111827') });
-        makeBox(0.06, 0.28, 2.8, slowBannerMat, 13.62, UPPER_Y + 0.85, 30.85, scene, false, false);
-        makeBox(0.68, 1.25, 0.65, darkMetalMat, 14.3, UPPER_Y + 0.68, 32.45, scene);
-        const aSign = makeBox(0.06, 0.95, 0.72, new THREE.MeshStandardMaterial({ map: createTextBoardTexture('학교 출입 안내', '#fef08a', '#1e293b', '#eab308') }), 12.1, UPPER_Y + 0.52, 32.35, scene, false, false);
+        makeBox(0.06, 0.28, 2.8, slowBannerMat, 13.62, FIELD_Y + 0.85, 30.85, scene, false, false);
+        makeBox(0.68, 1.25, 0.65, darkMetalMat, 14.3, FIELD_Y + 0.68, 32.45, scene);
+        const aSign = makeBox(0.06, 0.95, 0.72, new THREE.MeshStandardMaterial({ map: createTextBoardTexture('학교 출입 안내', '#fef08a', '#1e293b', '#eab308') }), 12.1, FIELD_Y + 0.52, 32.35, scene, false, false);
         aSign.rotation.z = 0.18;
 
         // 동측 외곽 붉은 벽돌 담장 + 회색 철제 창살 (z = 5.6 ~ 30.6)
         const fenceBarMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.5 });
-        makeBox(0.38, 0.55, 25.0, redWallBrickMat, 18.25, UPPER_Y + 0.275, 18.1, scene);
-        addGroundAOLine(18.25, UPPER_Y + 0.11, 18.1, 25.4, 0.65, true, scene);
+        makeBox(0.38, 0.55, 25.0, redWallBrickMat, 18.25, FIELD_Y + 0.275, 18.1, scene);
+        addGroundAOLine(18.25, FIELD_Y + 0.11, 18.1, 25.4, 0.65, true, scene);
         for (let wz = 5.6; wz <= 30.6; wz += 2.5) {
-          makeBox(0.52, 1.48, 0.52, redWallBrickMat, 18.25, UPPER_Y + 0.74, wz, scene);
-          makeBox(0.58, 0.1, 0.58, curbMat, 18.25, UPPER_Y + 1.52, wz, scene);
+          makeBox(0.52, 1.48, 0.52, redWallBrickMat, 18.25, FIELD_Y + 0.74, wz, scene);
+          makeBox(0.58, 0.1, 0.58, curbMat, 18.25, FIELD_Y + 1.52, wz, scene);
           if (wz < 30.0) {
             for (let bz = wz + 0.45; bz < wz + 2.2; bz += 0.35) {
-              makeBox(0.05, 0.82, 0.05, fenceBarMat, 18.25, UPPER_Y + 0.96, bz, scene, false, false);
+              makeBox(0.05, 0.82, 0.05, fenceBarMat, 18.25, FIELD_Y + 0.96, bz, scene, false, false);
             }
-            makeBox(0.07, 0.06, 2.0, fenceBarMat, 18.25, UPPER_Y + 1.32, wz + 1.25, scene, false, false);
+            makeBox(0.07, 0.06, 2.0, fenceBarMat, 18.25, FIELD_Y + 1.32, wz + 1.25, scene, false, false);
           }
         }
 
         // 붉은 벽돌 담장 뒤편(동측) 석축 화단·조형 소나무 군락·울창한 가로수 & 전봇대 (현장 사진 고증)
-        makeBox(3.8, 0.72, 6.4, retainingWallMat, 20.4, UPPER_Y + 0.36, 9.2, scene);
-        addPineTree(19.9, UPPER_Y + 0.72, 7.2, 0.96);
-        addPineTree(20.6, UPPER_Y + 0.72, 9.6, 0.88);
-        addPineTree(20.0, UPPER_Y + 0.72, 11.6, 0.82);
+        makeBox(3.8, 0.72, 6.4, retainingWallMat, 20.4, FIELD_Y + 0.36, 9.2, scene);
+        addPineTree(19.9, FIELD_Y + 0.72, 7.2, 0.96);
+        addPineTree(20.6, FIELD_Y + 0.72, 9.6, 0.88);
+        addPineTree(20.0, FIELD_Y + 0.72, 11.6, 0.82);
         for (let tz = 13.8; tz <= 29.8; tz += 2.8) {
           const offsetX = (Math.round(tz) % 2 === 0) ? 20.1 : 21.2;
-          addBroadleafTree(offsetX, UPPER_Y + 0.05, tz, 1.05 + ((tz % 3) * 0.08), tz % 2 < 1 ? 0x4d6b3e : 0x5c7a48);
-          addBroadleafTree(offsetX + 2.4, UPPER_Y + 0.05, tz + 1.1, 1.15, 0x3f5e35);
+          addBroadleafTree(offsetX, FIELD_Y + 0.05, tz, 1.05 + ((tz % 3) * 0.08), tz % 2 < 1 ? 0x4d6b3e : 0x5c7a48);
+          addBroadleafTree(offsetX + 2.4, FIELD_Y + 0.05, tz + 1.1, 1.15, 0x3f5e35);
         }
         const eastPoleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.76 });
         const eastPole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.8, 8), eastPoleMat);
-        eastPole.position.set(18.75, UPPER_Y + 3.9, 18.2);
+        eastPole.position.set(18.75, FIELD_Y + 3.9, 18.2);
         eastPole.castShadow = true;
         scene.add(eastPole);
-        makeBox(0.95, 0.08, 0.08, metalMat, 18.3, UPPER_Y + 6.9, 18.2, scene, false, false);
+        makeBox(0.95, 0.08, 0.08, metalMat, 18.3, FIELD_Y + 6.9, 18.2, scene, false, false);
 
         // 경비실 북측 학교·중정 완전 평탄 개방 입구 (언덕·턱·옹벽 0%, 동측 차도와 중정 광장이 그대로 수평 연결!)
         const courtEntryPad = makeBox(3.4, 0.10, 6.2, asphaltMat, 12.6, COURT_Y + 0.02, -12.5, scene, false, true);
@@ -4460,8 +4819,9 @@
           makeRibbonRoad(segMid, 0.06, 0.04, waveRailMat, waveRailMat);
         });
 
-        // 체육관·급식실 높은 대지(GYM_BASE_Y = 3.6) + 서측 아스팔트 마당 + 언덕길 상단 평탄 연결부
-        const gymTerrace = makeBox(17.0, GYM_BASE_Y + 0.2, 27.6, grassMat, 26.76, GYM_BASE_Y * 0.5 - 0.1, -13.08, scene, true, true);
+        // 체육관·급식실 높은 대지(GYM_BASE_Y = 3.6, 하부는 FIELD_Y 아래까지 튼튼히 마감) + 서측 아스팔트 마당
+        const gymTerraceH = GYM_BASE_Y - FIELD_Y + 0.25;
+        const gymTerrace = makeBox(17.0, gymTerraceH, 27.6, grassMat, 26.76, GYM_BASE_Y - gymTerraceH * 0.5, -13.08, scene, true, true);
         focusableMeshes.push(gymTerrace);
 
         const gymWestYard = makeBox(4.3, 0.1, 26.6, asphaltMat, 20.4, GYM_BASE_Y + 0.05, -12.9, scene, false, true);
@@ -4478,9 +4838,10 @@
         });
 
         // 체육관 대지 L자형 문양 콘크리트 옹벽 + 흰색 철제 울타리 (서측 + 남측 분리수거장 뒤편, 현장 사진 고증)
-        // (A) 서측 옹벽: z = 0.72 ~ -21.8 (도로가 올라가며 자연스럽게 옹벽 높이가 낮아져 상단 진입로로 열림)
-        makeBox(0.48, GYM_BASE_Y + 0.12, 22.52, retainingWallMat, 18.26, GYM_BASE_Y * 0.5, -10.54, scene);
-        addGroundAOLine(18.26, UPPER_Y + 0.11, -10.54, 22.7, 0.75, true, scene);
+        // (A) 서측 옹벽: z = 0.72 ~ -21.8 (FIELD_Y 바닥부터 GYM_BASE_Y까지 빈틈없이 연결)
+        const gymWallH = GYM_BASE_Y - FIELD_Y + 0.16;
+        makeBox(0.48, gymWallH, 22.52, retainingWallMat, 18.26, GYM_BASE_Y - gymWallH * 0.5 + 0.06, -10.54, scene);
+        addGroundAOLine(18.26, FIELD_Y + 0.11, -10.54, 22.7, 0.75, true, scene);
         for (let gz = 0.72; gz >= -21.6; gz -= 1.0) {
           makeBox(0.05, 0.88, 0.05, whiteFenceMat, 18.26, GYM_BASE_Y + 0.48, gz, scene, false, false);
         }
@@ -4488,8 +4849,12 @@
         makeBox(0.05, 0.05, 22.4, whiteFenceMat, 18.26, GYM_BASE_Y + 0.28, -10.44, scene, false, false);
 
         // (B) 남측 옹벽: x = 18.26 ~ 34.4, z = 0.72 (분리수거장 바로 뒤편 90도 꺾임 옹벽 + 흰색 울타리)
-        makeBox(16.14, GYM_BASE_Y + 0.12, 0.48, retainingWallMat, 26.33, GYM_BASE_Y * 0.5, 0.72, scene);
-        addGroundAOLine(26.33, UPPER_Y + 0.11, 0.96, 16.2, 0.65, false, scene);
+        makeBox(16.14, gymWallH, 0.48, retainingWallMat, 26.33, GYM_BASE_Y - gymWallH * 0.5 + 0.06, 0.72, scene);
+
+        // (C) 본관 앞 광장 동측(x = 11.8, z = -4.6 ~ +2.0) 단차 옹벽 (상부 광장 UPPER_Y <-> 동측 경사 차도)
+        const plazaEastDrop = UPPER_Y - FIELD_Y;
+        makeBox(0.42, plazaEastDrop + 0.15, 6.8, retainingWallMat, 11.95, FIELD_Y + plazaEastDrop * 0.5, -1.3, scene);
+        addGroundAOLine(26.33, FIELD_Y + 0.11, 0.96, 16.2, 0.65, false, scene);
         for (let gx = 18.5; gx <= 34.2; gx += 1.0) {
           makeBox(0.05, 0.88, 0.05, whiteFenceMat, gx, GYM_BASE_Y + 0.48, 0.72, scene, false, false);
         }
@@ -4506,32 +4871,43 @@
       function buildZone4_SportsAndStands(mats) {
         const fieldPBR = createSoccerTrackPBRSet();
         const fieldMat = new THREE.MeshStandardMaterial({ ...fieldPBR, bumpScale: 0.025, roughness: 1.0 });
-        const field = makeBox(25.2, 0.08, 13.8, fieldMat, -2.2, UPPER_Y + 0.05, 18.2, scene, false, true);
+        const field = makeBox(25.2, 0.08, 13.8, fieldMat, -2.2, FIELD_Y + 0.05, 18.2, scene, false, true);
         focusableMeshes.push(field);
+
+        // 운동장·농구장 서측 ~ 옹벽 사이 회색 아스팔트/콘크리트 포장 마당 (사진 image_1838c7 좌측 하단 회색 바닥 1:1 고증!)
+        const westLowerApron = makeBox(2.25, 0.08, 24.8, mats.asphaltMat, -15.62, FIELD_Y + 0.045, 14.0, scene, false, true);
+        focusableMeshes.push(westLowerApron);
 
         const goalMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
         [-12.2, 7.8].forEach((gx) => {
-          makeBox(0.08, 1.55, 0.08, goalMat, gx, UPPER_Y + 0.85, 16.5, scene);
-          makeBox(0.08, 1.55, 0.08, goalMat, gx, UPPER_Y + 0.85, 19.9, scene);
-          makeBox(0.08, 0.08, 3.48, goalMat, gx, UPPER_Y + 1.62, 18.2, scene);
+          makeBox(0.08, 1.55, 0.08, goalMat, gx, FIELD_Y + 0.85, 16.5, scene);
+          makeBox(0.08, 1.55, 0.08, goalMat, gx, FIELD_Y + 0.85, 19.9, scene);
+          makeBox(0.08, 0.08, 3.48, goalMat, gx, FIELD_Y + 1.62, 18.2, scene);
           const backX = gx < 0 ? gx - 0.85 : gx + 0.85;
-          makeBox(0.85, 1.45, 3.4, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.28, side: THREE.DoubleSide }), (gx + backX) * 0.5, UPPER_Y + 0.8, 18.2, scene, false, false);
+          makeBox(0.85, 1.45, 3.4, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.28, side: THREE.DoubleSide }), (gx + backX) * 0.5, FIELD_Y + 0.8, 18.2, scene, false, false);
         });
 
-        const fenceNetMat = new THREE.MeshStandardMaterial({ color: 0x375f4d, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
-        const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
-        [-15.2, 10.8].forEach((fx) => {
-          makeBox(0.05, 3.4, 21.6, fenceNetMat, fx, UPPER_Y + 1.75, 15.2, scene, false, false);
-          for (let fz = 4.6; fz <= 25.8; fz += 3.5) {
-            makeBox(0.09, 3.5, 0.09, fencePostMat, fx, UPPER_Y + 1.75, fz, scene, false, false);
-          }
-        });
-        makeBox(26.8, 0.12, 2.6, mats.sidewalkMat, -2.0, UPPER_Y + 0.06, 26.8, scene, false, true);
-        [-6.5, -2.4, 1.8, 5.8, 9.6].forEach((tx) => addBroadleafTree(tx, UPPER_Y + 0.1, 26.5, 0.92, 0x628c52));
+        // 양측 방구망 펜스: 서측은 사진 image_1838c7 고증(검정 높은 방구망, 축구장 서측 z=11.4~25.8 배치·농구장 쪽 시야 개방!)
+        const westBlackNetMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
+        const eastFenceNetMat = new THREE.MeshStandardMaterial({ color: 0x375f4d, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+        const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+        // 서측 검정 방구망 (z = 11.4 ~ 25.8, 높이 4.2m)
+        makeBox(0.05, 4.2, 14.4, westBlackNetMat, -15.1, FIELD_Y + 2.15, 18.6, scene, false, false);
+        for (let fz = 11.4; fz <= 25.9; fz += 2.4) {
+          makeBox(0.09, 4.3, 0.09, fencePostMat, -15.1, FIELD_Y + 2.15, fz, scene, false, false);
+        }
+        // 동측 방구망 (z = 4.6 ~ 25.8)
+        makeBox(0.05, 3.4, 21.6, eastFenceNetMat, 10.8, FIELD_Y + 1.75, 15.2, scene, false, false);
+        for (let fz = 4.6; fz <= 25.8; fz += 3.5) {
+          makeBox(0.09, 3.5, 0.09, fencePostMat, 10.8, FIELD_Y + 1.75, fz, scene, false, false);
+        }
+
+        makeBox(26.8, 0.12, 2.6, mats.sidewalkMat, -2.0, FIELD_Y + 0.06, 26.8, scene, false, true);
+        [-6.5, -2.4, 1.8, 5.8, 9.6].forEach((tx) => addBroadleafTree(tx, FIELD_Y + 0.1, 26.5, 0.92, 0x628c52));
 
         const bballPBR = createBasketballPBRSet();
         const bballMat = new THREE.MeshStandardMaterial({ ...bballPBR, bumpScale: 0.018, roughness: 1.0 });
-        const bball = makeBox(25.2, 0.08, 6.2, bballMat, -2.2, UPPER_Y + 0.05, 8.2, scene, false, true);
+        const bball = makeBox(25.2, 0.08, 6.2, bballMat, -2.2, FIELD_Y + 0.05, 8.2, scene, false, true);
         focusableMeshes.push(bball);
 
         const hoopPostMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 });
@@ -4544,18 +4920,20 @@
           { x: 0.7,   dir: 1 },
           { x: 9.8,   dir: -1 }
         ].forEach((h) => {
-          makeBox(0.14, 2.65, 0.14, hoopPostMat, h.x, UPPER_Y + 1.38, 8.2, scene);
-          makeBox(0.45, 0.1, 0.1, hoopPostMat, h.x + h.dir * 0.22, UPPER_Y + 2.45, 8.2, scene, false, false);
-          makeBox(0.08, 0.78, 1.15, boardMat, h.x + h.dir * 0.45, UPPER_Y + 2.55, 8.2, scene);
+          makeBox(0.14, 2.65, 0.14, hoopPostMat, h.x, FIELD_Y + 1.38, 8.2, scene);
+          makeBox(0.45, 0.1, 0.1, hoopPostMat, h.x + h.dir * 0.22, FIELD_Y + 2.45, 8.2, scene, false, false);
+          makeBox(0.08, 0.78, 1.15, boardMat, h.x + h.dir * 0.45, FIELD_Y + 2.55, 8.2, scene);
           const rim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 6, 12), rimMat);
           rim.rotation.x = Math.PI * 0.5;
-          rim.position.set(h.x + h.dir * 0.65, UPPER_Y + 2.32, 8.2);
+          rim.position.set(h.x + h.dir * 0.65, FIELD_Y + 2.32, 8.2);
           scene.add(rim);
         });
 
+        // 5단 스탠드 & 양측 8단 광폭 계단: 하부 운동장(FIELD_Y = -1.65) -> 상부 본관 광장(UPPER_Y = 0.0)을 단차 없이 완벽 연결!
+        const standRise = UPPER_Y - FIELD_Y; // 1.65m
         const standSet = createProceduralPBRSet('concrete', { base: '#bba98e', repX: 4, repY: 1, groundAO: true });
         const standConcreteMat = new THREE.MeshStandardMaterial({ ...standSet, bumpScale: 0.032, roughness: 1.0 });
-        addGroundAOLine(-2.2, UPPER_Y + 0.11, 4.65, 25.4, 0.55, false, scene);
+        addGroundAOLine(-2.2, FIELD_Y + 0.11, 4.65, 25.4, 0.55, false, scene);
         const standStairMat = new THREE.MeshStandardMaterial({ color: 0xa4927a, roughness: 0.9 });
         const standCanopyTex = createStripedCanopyTexture(16);
         standCanopyTex.center.set(0.5, 0.5);
@@ -4564,10 +4942,10 @@
         const steelPostMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.28 });
 
         const addStandSection = (cx, width) => {
-          const tiers = 5, totalD = 2.6, stepD = totalD / tiers, stepH = 0.34, frontZ = 4.6;
+          const tiers = 5, totalD = 2.6, stepD = totalD / tiers, stepH = standRise / tiers, frontZ = 4.6;
           for (let i = 0; i < tiers; i++) {
             const h = (i + 1) * stepH;
-            makeBox(width, h, stepD + 0.02, standConcreteMat, cx, UPPER_Y + h * 0.5, frontZ - i * stepD - stepD * 0.5, scene);
+            makeBox(width, h, stepD + 0.02, standConcreteMat, cx, FIELD_Y + h * 0.5, frontZ - i * stepD - stepD * 0.5, scene);
           }
           const r = 3.2;
           const span = 2 * Math.asin((totalD * 0.56) / r);
@@ -4575,7 +4953,7 @@
           archGeo.rotateX(-Math.PI * 0.5);
           archGeo.rotateY(Math.PI * 0.5);
           const arch = new THREE.Mesh(archGeo, canopyMat);
-          const canopyTopY = UPPER_Y + 3.45;
+          const canopyTopY = FIELD_Y + 3.95; // 상부 광장(0.0) 위 2.30m 쾌적한 천장고
           arch.position.set(cx, canopyTopY - r, frontZ - totalD * 0.5);
           arch.castShadow = true;
           arch.receiveShadow = true;
@@ -4587,19 +4965,21 @@
           const cols = Math.max(2, Math.round(width / 2.2) + 1);
           for (let c = 0; c < cols; c++) {
             const px = cx - width * 0.45 + (width * 0.9 * c) / (cols - 1);
-            makeBox(0.08, archEdgeY - UPPER_Y - 0.3, 0.08, steelPostMat, px, UPPER_Y + (archEdgeY - UPPER_Y + 0.3) * 0.5, frontZ - 0.18, scene);
-            makeBox(0.08, archEdgeY - UPPER_Y - 1.5, 0.08, steelPostMat, px, UPPER_Y + (archEdgeY - UPPER_Y + 1.5) * 0.5, frontZ - totalD + 0.18, scene);
+            const fPostH = archEdgeY - (FIELD_Y + 0.3);
+            const bPostH = archEdgeY - UPPER_Y;
+            makeBox(0.08, fPostH, 0.08, steelPostMat, px, FIELD_Y + 0.3 + fPostH * 0.5, frontZ - 0.18, scene);
+            makeBox(0.08, bPostH, 0.08, steelPostMat, px, UPPER_Y + bPostH * 0.5, frontZ - totalD + 0.18, scene);
           }
         };
 
         const addWideStairs = (cx, width) => {
-          const steps = 8, totalD = 2.6, stepD = totalD / steps, stepH = 1.7 / steps;
+          const steps = 8, totalD = 2.6, stepD = totalD / steps, stepH = standRise / steps;
           for (let i = 0; i < steps; i++) {
             const h = (i + 1) * stepH;
-            makeBox(width, h, stepD + 0.02, standStairMat, cx, UPPER_Y + h * 0.5, 4.6 - i * stepD - stepD * 0.5, scene);
+            makeBox(width, h, stepD + 0.02, standStairMat, cx, FIELD_Y + h * 0.5, 4.6 - i * stepD - stepD * 0.5, scene);
           }
           [-width * 0.5 - 0.1, width * 0.5 + 0.1].forEach((sx) => {
-            makeBox(0.18, 1.35, totalD, standConcreteMat, cx + sx, UPPER_Y + 0.68, 3.3, scene);
+            makeBox(0.18, standRise + 0.12, totalD, standConcreteMat, cx + sx, FIELD_Y + (standRise + 0.12) * 0.5, 3.3, scene);
           });
         };
 
@@ -4608,24 +4988,27 @@
         addStandSection(2.0, 6.2);
         addWideStairs(6.3, 2.0);
         addStandSection(9.2, 3.4);
+        // 스탠드 동측 끝(x = 10.9 ~ 11.95) 단차 마감 옹벽
+        makeBox(1.1, standRise + 0.08, 0.45, mats.retainingWallMat, 11.42, FIELD_Y + standRise * 0.5, 2.0, scene);
 
+        // 중앙 조회대 (하부 단상 FIELD_Y -> UPPER_Y = 0.0, 상부 본관 광장과 평탄 연결!)
         const podX = -2.6, podZ = 3.3;
         const podWallMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.8 });
-        makeBox(3.4, 1.65, 2.5, podWallMat, podX, UPPER_Y + 0.825, podZ, scene);
-        makeBox(3.8, 0.35, 2.9, podWallMat, podX, UPPER_Y + 3.65, podZ, scene);
+        makeBox(3.4, standRise, 2.5, podWallMat, podX, FIELD_Y + standRise * 0.5, podZ, scene);
+        makeBox(3.8, 0.35, 2.9, podWallMat, podX, UPPER_Y + 2.25, podZ, scene);
         [[-1.6, 1.1], [1.6, 1.1], [-1.6, -1.1], [1.6, -1.1]].forEach(([ox, oz]) => {
-          makeBox(0.24, 2.0, 0.24, podWallMat, podX + ox, UPPER_Y + 2.65, podZ + oz, scene);
+          makeBox(0.24, 2.25, 0.24, podWallMat, podX + ox, UPPER_Y + 1.125, podZ + oz, scene);
         });
         const ledMat = new THREE.MeshStandardMaterial({ map: createTextBoardTexture('행복한 학교 학생중심 충남교육', '#111827', '#facc15', '#334155') });
-        makeBox(3.4, 0.42, 0.08, ledMat, podX, UPPER_Y + 3.62, podZ + 1.48, scene, false, false);
+        makeBox(3.4, 0.42, 0.08, ledMat, podX, UPPER_Y + 2.22, podZ + 1.48, scene, false, false);
         for (let i = 0; i < 6; i++) {
-          const h = (i + 1) * 0.26;
-          makeBox(1.15, h, 0.32, standStairMat, podX - 0.85 + i * 0.14, UPPER_Y + h * 0.5, podZ + 1.42, scene);
-          makeBox(1.15, h, 0.32, standStairMat, podX + 0.85 - i * 0.14, UPPER_Y + h * 0.5, podZ + 1.42, scene);
+          const h = (i + 1) * (standRise / 6);
+          makeBox(1.15, h, 0.32, standStairMat, podX - 0.85 + i * 0.14, FIELD_Y + h * 0.5, podZ + 1.42, scene);
+          makeBox(1.15, h, 0.32, standStairMat, podX + 0.85 - i * 0.14, FIELD_Y + h * 0.5, podZ + 1.42, scene);
         }
-        makeBox(0.42, 0.85, 0.42, standConcreteMat, podX + 1.25, UPPER_Y + 4.1, podZ + 0.4, scene);
+        makeBox(0.42, 0.85, 0.42, standConcreteMat, podX + 1.25, UPPER_Y + 2.7, podZ + 0.4, scene);
         const globe = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
-        globe.position.set(podX + 1.25, UPPER_Y + 4.82, podZ + 0.4);
+        globe.position.set(podX + 1.25, UPPER_Y + 3.42, podZ + 0.4);
         globe.castShadow = true;
         scene.add(globe);
       }
@@ -4636,7 +5019,7 @@
       function buildZone5_MainB2B3Buildings(mats) {
         const { brickPlazaMat, granMat, darkGranMat, roofSlabMat, parapetMat, metalMat, solarMat, blackPostMat, waveRailMat } = mats;
 
-        const mainPlaza = makeBox(27.4, 0.08, 7.6, brickPlazaMat, -1.9, UPPER_Y + 0.045, -0.8, scene, false, true);
+        const mainPlaza = makeBox(27.4, 0.08, 6.6, brickPlazaMat, -1.9, UPPER_Y + 0.045, -1.3, scene, false, true);
         focusableMeshes.push(mainPlaza);
         addPineTree(-9.2, UPPER_Y + 0.08, -1.6, 1.48);
 
@@ -5300,7 +5683,7 @@
         const ghBrickPBR = createProceduralPBRSet('brickWall', { brickColor: '#c2683d', grout: '#d8cec4', repX: 2, repY: 1, groundAO: true });
         const ghBrickMat = new THREE.MeshStandardMaterial({ ...ghBrickPBR, bumpScale: 0.042, roughness: 1.0 });
         // 하부 기초 석재 기단 (전면 광장 0.0 ~ 경비실 바닥 1.65 빈틈 방지)
-        makeBox(ghW + 0.08, ghBaseY, ghD + 0.08, granMat, ghX, UPPER_Y + ghBaseY * 0.5, ghZ, scene);
+        makeBox(ghW + 0.08, ghBaseY - FIELD_Y, ghD + 0.08, granMat, ghX, FIELD_Y + (ghBaseY - FIELD_Y) * 0.5, ghZ, scene);
         makeBox(ghW, ghH, ghD, ghBrickMat, ghX, ghBaseY + ghH * 0.5, ghZ, scene);
         addGroundAORing(ghX, UPPER_Y + 0.11, ghZ, ghW + 0.08, ghD + 0.08, 0.72, scene);
         addFlatRoofWithParapet(ghX, ghZ, ghW, ghD, ghBaseY + ghH, 0.26, 0.16, roofSlabMat, new THREE.MeshStandardMaterial({ color: 0x7f2626, roughness: 0.7 }), scene, { ovS: 0.08, ovN: 0.08, ovW: 0.08, ovE: 0.08 });
@@ -5584,60 +5967,60 @@
         bldgControllers.gym.labelSprite = gymLbl;
 
         // (2) 분리수거장 (현장 사진 고증: 남측 문양 옹벽 z = 0.72 바로 아래 아스팔트 마당 + 옹벽 밀착 수거함 + 우측 회색 창고 + 반사경 + 전봇대 + 라바콘)
-        const rcApron = makeBox(10.6, 0.1, 4.9, mats.asphaltMat, 23.4, UPPER_Y + 0.05, 3.25, scene, false, true);
+        const rcApron = makeBox(10.6, 0.1, 4.9, mats.asphaltMat, 23.4, FIELD_Y + 0.05, 3.25, scene, false, true);
         focusableMeshes.push(rcApron);
 
         // 남측 옹벽(z = 0.96) 바로 아래 줄지어 놓인 분리수거함 5종 & 벽면 소형 안내 표지판
         const binColors = [0x16a34a, 0x2563eb, 0xeab308, 0xf97316, 0x475569];
         binColors.forEach((hex, idx) => {
           const bx = 20.6 + idx * 0.76;
-          makeBox(0.58, 0.82, 0.56, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7 }), bx, UPPER_Y + 0.46, 1.32, scene);
-          makeBox(0.52, 0.24, 0.04, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5 }), bx, UPPER_Y + 1.28, 0.99, scene, false, false);
+          makeBox(0.58, 0.82, 0.56, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7 }), bx, FIELD_Y + 0.46, 1.32, scene);
+          makeBox(0.52, 0.24, 0.04, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5 }), bx, FIELD_Y + 1.28, 0.99, scene, false, false);
         });
 
         // 안쪽(동측) 파란 지붕 지붕형 분리수거 부스 (현장 사진 17 안쪽 구조)
         const rcInnerMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 });
         const rcBlueRoofMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.55 });
         const rcGreenMeshMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
-        makeBox(3.4, 2.05, 1.9, rcInnerMat, 26.3, UPPER_Y + 1.08, 1.92, scene);
-        makeBox(3.6, 0.18, 2.15, rcBlueRoofMat, 26.3, UPPER_Y + 2.16, 1.92, scene);
-        makeBox(2.4, 1.35, 0.06, rcGreenMeshMat, 26.2, UPPER_Y + 0.82, 2.89, scene, false, false);
+        makeBox(3.4, 2.05, 1.9, rcInnerMat, 26.3, FIELD_Y + 1.08, 1.92, scene);
+        makeBox(3.6, 0.18, 2.15, rcBlueRoofMat, 26.3, FIELD_Y + 2.16, 1.92, scene);
+        makeBox(2.4, 1.35, 0.06, rcGreenMeshMat, 26.2, FIELD_Y + 0.82, 2.89, scene, false, false);
 
         // 우측(남측 담장 모서리 옆) 회색 패널 창고 + 경사 지붕 + 기대둔 사다리 + 베이지 보관함
         const shedPanelMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.62, metalness: 0.18 });
         const shedTrimMat = new THREE.MeshStandardMaterial({ color: 0x9a5b32, roughness: 0.78 });
-        makeBox(2.3, 2.18, 1.85, shedPanelMat, 23.6, UPPER_Y + 1.14, 4.55, scene);
-        const shedRoof = makeBox(2.55, 0.14, 2.15, shedTrimMat, 23.6, UPPER_Y + 2.32, 4.55, scene);
+        makeBox(2.3, 2.18, 1.85, shedPanelMat, 23.6, FIELD_Y + 1.14, 4.55, scene);
+        const shedRoof = makeBox(2.55, 0.14, 2.15, shedTrimMat, 23.6, FIELD_Y + 2.32, 4.55, scene);
         shedRoof.rotation.z = -0.14;
         // 창고 앞 사다리 & 베이지색 제설함/보관함
-        makeBox(0.14, 2.2, 0.56, mats.metalMat, 22.35, UPPER_Y + 1.15, 4.45, scene, false, false);
-        makeBox(0.95, 0.82, 0.72, new THREE.MeshStandardMaterial({ color: 0xd6b59a, roughness: 0.8 }), 21.85, UPPER_Y + 0.46, 4.75, scene);
+        makeBox(0.14, 2.2, 0.56, mats.metalMat, 22.35, FIELD_Y + 1.15, 4.45, scene, false, false);
+        makeBox(0.95, 0.82, 0.72, new THREE.MeshStandardMaterial({ color: 0xd6b59a, roughness: 0.8 }), 21.85, FIELD_Y + 0.46, 4.75, scene);
 
         // 입구 코너 도로 반사경(볼록거울) + 전봇대 + 라바콘 2기 (현장 사진 17 고증)
         const mirrorPole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 2.4, 8), mats.metalMat);
-        mirrorPole.position.set(20.95, UPPER_Y + 1.25, 4.95);
+        mirrorPole.position.set(20.95, FIELD_Y + 1.25, 4.95);
         scene.add(mirrorPole);
         const mirrorRim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45 }));
         mirrorRim.rotation.z = Math.PI * 0.5;
         mirrorRim.rotation.y = 0.55;
-        mirrorRim.position.set(20.95, UPPER_Y + 2.25, 4.95);
+        mirrorRim.position.set(20.95, FIELD_Y + 2.25, 4.95);
         scene.add(mirrorRim);
         const mirrorFace = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.09, 16), createGlassMaterial(0xdbeafe, { roughness: 0.08, metalness: 0.92 }));
         mirrorFace.rotation.z = Math.PI * 0.5;
         mirrorFace.rotation.y = 0.55;
-        mirrorFace.position.set(20.95, UPPER_Y + 2.25, 4.95);
+        mirrorFace.position.set(20.95, FIELD_Y + 2.25, 4.95);
         scene.add(mirrorFace);
 
         const rcPole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.6, 8), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.78 }));
-        rcPole.position.set(22.1, UPPER_Y + 3.8, 5.25);
+        rcPole.position.set(22.1, FIELD_Y + 3.8, 5.25);
         rcPole.castShadow = true;
         scene.add(rcPole);
 
-        addTrafficCone(18.65, UPPER_Y + 0.08, 1.35);
-        addTrafficCone(20.55, UPPER_Y + 0.08, 4.25);
+        addTrafficCone(18.65, FIELD_Y + 0.08, 1.35);
+        addTrafficCone(20.55, FIELD_Y + 0.08, 4.25);
 
         const rcLbl = createLabelSprite('♻️ 분리수거장', '#0f766e', '#ffffff', 2.4, 0.56);
-        rcLbl.position.set(23.2, UPPER_Y + 3.25, 2.6);
+        rcLbl.position.set(23.2, FIELD_Y + 3.25, 2.6);
         scene.add(rcLbl);
       }
 
@@ -5665,7 +6048,7 @@
         bolBodyIM.castShadow = true;
         bolBodyIM.receiveShadow = true;
         bollardCoords.forEach(([bx, bz], i) => {
-          const by = bz <= -9.5 ? COURT_Y : UPPER_Y;
+          const by = bz <= -9.5 ? COURT_Y : (bz > 2.0 ? FIELD_Y : UPPER_Y);
           dummy.position.set(bx, by + 0.44, bz);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1, 1, 1);
@@ -5699,7 +6082,7 @@
         let wIdx = 0, lIdx = 0;
         benchSpecs.forEach((b) => {
           const cos = Math.cos(b.ry), sin = Math.sin(b.ry);
-          const baseY = b.z < -11.0 ? COURT_Y : UPPER_Y;
+          const baseY = b.z < -11.0 ? COURT_Y : (b.z > 2.0 ? FIELD_Y : UPPER_Y);
           const toWorld = (lx, ly, lz) => [b.x + lx * cos + lz * sin, baseY + ly, b.z - lx * sin + lz * cos];
           [[0, 0.48, 0.11, 0], [0, 0.48, -0.11, 0], [0, 0.78, -0.22, 1.35]].forEach(([lx, ly, lz, rx]) => {
             const [wx, wy, wz] = toWorld(lx, ly, lz);
@@ -5735,7 +6118,7 @@
         hoopIM.castShadow = true;
         let hIdx = 0, rIdx = 0;
         rackGroups.forEach((rg) => {
-          const rackY = rg.z < -11.0 ? COURT_Y : UPPER_Y;
+          const rackY = rg.z < -11.0 ? COURT_Y : (rg.z > 2.0 ? FIELD_Y : UPPER_Y);
           [-0.28, 0.28].forEach((oz) => {
             dummy.position.set(rg.x, rackY + 0.12, rg.z + oz);
             dummy.rotation.set(0, rg.ry, 0);
@@ -5786,14 +6169,14 @@
           faceB.rotation.y = Math.PI;
           faceB.position.set(0, 1.62, -0.04);
           g.add(faceF, faceB);
-          g.position.set(sp.x, (sp.z < -11.0 ? COURT_Y : UPPER_Y) + 0.05, sp.z);
+          g.position.set(sp.x, (sp.z < -11.0 ? COURT_Y : (sp.z > 2.0 ? FIELD_Y : UPPER_Y)) + 0.05, sp.z);
           g.rotation.y = sp.ry;
           scene.add(g);
         });
 
-        addSolarLamp(-11.4, UPPER_Y + 0.14, 33.9, 4.2, false, Math.PI);
-        addSolarLamp(-8.6,  UPPER_Y + 0.12, 26.6, 4.2, false, -Math.PI * 0.5);
-        addSolarLamp(7.6,   UPPER_Y + 0.12, 26.6, 4.2, false, -Math.PI * 0.5);
+        addSolarLamp(-11.4, FIELD_Y + 0.14, 33.9, 4.2, false, Math.PI);
+        addSolarLamp(-8.6,  FIELD_Y + 0.12, 26.6, 4.2, false, -Math.PI * 0.5);
+        addSolarLamp(7.6,   FIELD_Y + 0.12, 26.6, 4.2, false, -Math.PI * 0.5);
         addSolarLamp(-13.2, UPPER_Y + 0.08, 1.6,  4.1, false, Math.PI * 0.5);
         addSolarLamp(9.8,   UPPER_Y + 0.08, 1.6,  4.1, false, Math.PI * 0.5);
 
@@ -7323,7 +7706,6 @@
       }
       window.addEventListener('load', init);
     })();
-  
   
   </script>
 </body>
