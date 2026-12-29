@@ -18,7 +18,7 @@
       background: #c5dcf2; touch-action: none;
     }
     #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
-    canvas { display: block; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; filter: saturate(1.08) contrast(1.03); }
     .glass-panel {
       background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -43,13 +43,25 @@
     .admin-tab.active { background: #0f172a; color: #ffffff; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .feature-btn.active-nav { background: #0f766e; color: #ffffff; box-shadow: 0 4px 14px rgba(15, 118, 110, 0.38); }
+    .feature-btn.active-sim { background: #db2777; color: #ffffff; box-shadow: 0 4px 14px rgba(219, 39, 119, 0.38); }
+    .wf-step-item.current { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+    .wf-step-item.done { opacity: 0.62; }
+    .dt-step-item.current { background: #fdf2f8 !important; border-color: #ec4899 !important; color: #9d174d !important; }
+    .dt-step-item.done { opacity: 0.62; }
+    .dt-course-btn.active { background: #be185d !important; color: #ffffff !important; border-color: #be185d !important; box-shadow: 0 2px 8px rgba(190, 24, 93, 0.32); }
+    .feature-btn.active-promo { background: #3730a3 !important; color: #ffffff !important; box-shadow: 0 4px 14px rgba(55, 48, 163, 0.42); }
+    .promo-hide { transition: opacity 0.35s ease, transform 0.35s ease; }
+    body.promo-active .promo-hide { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
+    #drivethru-panel.dt-collapsed #dt-panel-body { display: none !important; }
+    #drivethru-panel.dt-collapsed #dt-mini-strip { display: flex !important; }
   </style>
 </head>
 <body>
   <div id="canvas-container"></div>
 
   <!-- 상단 타이틀 & 층별/목록/시간대 바 -->
-  <div class="fixed top-3 left-3 right-3 z-20 pointer-events-none flex flex-col gap-2 max-w-2xl">
+  <div id="top-hud" class="promo-hide fixed top-3 left-3 right-3 z-20 pointer-events-none flex flex-col gap-2 max-w-2xl">
     <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2.5 flex items-center gap-3 w-fit max-w-full">
       <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-md">송</div>
       <div class="min-w-0">
@@ -76,6 +88,19 @@
       </div>
     </div>
 
+    <!-- 길찾기 & 드라이브스루 하차 시뮬레이션 퀵 액션 바 -->
+    <div class="flex flex-wrap items-center gap-2 pointer-events-none">
+      <button id="btn-wayfinding" class="feature-btn glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 text-xs font-extrabold text-teal-900 hover:bg-white transition flex items-center gap-1.5">
+        <span>🧭</span><span>구역 길찾기 · 화살표 안내</span>
+      </button>
+      <button id="btn-drivethru-sim" class="feature-btn glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 text-xs font-extrabold text-pink-800 hover:bg-white transition flex items-center gap-1.5">
+        <span>🚗</span><span>등하교 하차 시뮬레이션</span>
+      </button>
+      <button id="btn-promo-show" class="feature-btn glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 text-xs font-extrabold text-indigo-900 hover:bg-white transition flex items-center gap-1.5">
+        <span>📺</span><span>홍보 슬라이드쇼</span>
+      </button>
+    </div>
+
     <!-- 층 단면 전용 건물별 구분 선택 바 (1~4층 선택 시 자동 표시) -->
     <div id="building-selector" class="hidden glass-panel pointer-events-auto rounded-2xl p-1 flex items-center gap-1 overflow-x-auto no-scrollbar w-fit max-w-full">
       <button data-bldg="all"  class="bldg-btn active shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 transition">전체 건물</button>
@@ -88,7 +113,7 @@
   </div>
 
   <!-- 우측 카메라 모드 & 줌 컨트롤 -->
-  <div id="cam-controls" class="fixed right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
+  <div id="cam-controls" class="promo-hide fixed right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2">
     <div class="glass-panel rounded-2xl p-1 flex flex-col gap-1">
       <button id="mode-rotate" data-mode="rotate" class="mode-btn active w-12 py-1.5 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold text-slate-700 transition">
         <span class="text-sm leading-none mb-0.5">🔄</span><span>회전</span>
@@ -106,7 +131,7 @@
   </div>
 
   <!-- 하단 카메라 프리셋 네비게이션 -->
-  <div class="fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+  <div id="preset-bar-wrap" class="promo-hide fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
     <div id="preset-bar" class="glass-panel pointer-events-auto rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
       <button data-preset="overview" class="preset-btn active shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">전체 캠퍼스</button>
       <button data-preset="gate" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">정문·드라이브스루</button>
@@ -114,8 +139,8 @@
       <button data-preset="main" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">본관·스탠드</button>
       <button data-preset="gym" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">체육관·언덕길</button>
       <button data-preset="recycle" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">분리수거장</button>
-      <button data-preset="courtyard" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">중정·제2·3관</button>
-      <button data-preset="backyard" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">뒷동·뒤편</button>
+      <button data-preset="courtyard" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">중정·연못</button>
+      <button data-preset="backyard" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">교사용 주차장</button>
       <button data-preset="hscafe" class="preset-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 transition">고교 급식실·출구</button>
     </div>
   </div>
@@ -137,6 +162,190 @@
     </div>
   </div>
 
+  <!-- 지도 클릭 길찾기 안내 배너 -->
+  <div id="wf-pick-banner" class="promo-hide hidden fixed top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-emerald-800/95 text-white text-xs font-extrabold shadow-xl flex items-center gap-2 pointer-events-auto">
+    <span class="inline-block w-2 h-2 rounded-full bg-lime-300 animate-ping"></span>
+    <span>3D 지도에서 가고 싶은 구역이나 건물을 클릭하세요!</span>
+    <button id="btn-wf-pick-cancel" class="ml-1 px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-[11px]">취소</button>
+  </div>
+
+  <!-- 🧭 극장 대피로 스타일 3D 화살표 길찾기 패널 (안전 인도 전용 · 좌측 하단) -->
+  <div id="wayfinding-panel" class="promo-hide hidden fixed bottom-16 left-3 z-[25] w-[calc(100vw-24px)] sm:w-[366px] max-h-[64vh] glass-panel rounded-3xl flex flex-col overflow-hidden shadow-2xl border border-teal-200/80">
+    <div class="px-4 py-3 bg-teal-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <h2 class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5"><span>🧭</span><span>송악중 3D 화살표 길안내 (안전 인도)</span></h2>
+        <p class="text-[10px] text-teal-100 truncate">극장 대피로처럼 인도(안전 보행로) 경로를 화살표로 안내</p>
+      </div>
+      <button id="btn-wf-close" class="w-7 h-7 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-black shrink-0">✕</button>
+    </div>
+
+    <div class="p-3 overflow-y-auto space-y-2.5 text-slate-800 flex-1">
+      <!-- 출발지 & 지도 클릭 버튼 -->
+      <div class="flex items-center gap-1.5">
+        <div class="flex-1">
+          <label class="block text-[10px] font-extrabold text-slate-500 mb-0.5">출발 위치</label>
+          <select id="wf-start-select" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-600">
+            <option value="gate">🌲 정문 (보행자 입구)</option>
+            <option value="bus">🚌 송악중학교 버스정류장</option>
+            <option value="dropoff">🚗 학생 승하차 구역</option>
+            <option value="parking">🅿️ 신설 주차장</option>
+            <option value="main_ent">🏫 본관 중앙 현관</option>
+            <option value="court_entry">🚪 학교·중정 입구</option>
+          </select>
+        </div>
+        <div class="pt-4">
+          <button id="btn-wf-map-pick" class="px-2.5 py-1.5 rounded-xl bg-teal-100 hover:bg-teal-200 border border-teal-300 text-teal-900 text-[11px] font-extrabold whitespace-nowrap transition">📍 지도 클릭</button>
+        </div>
+      </div>
+
+      <!-- 주요 구역 원클릭 목적지 버튼 -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] font-extrabold text-slate-500">주요 구역 선택 (클릭 시 화살표 경로 점등)</span>
+          <button id="btn-wf-open-rooms" class="text-[10px] font-extrabold text-emerald-700 hover:underline">교실로 길찾기 ↗</button>
+        </div>
+        <div id="wf-dest-grid" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- 화살표 경로 안내 결과 카드 -->
+      <div id="wf-active-box" class="hidden bg-white rounded-2xl p-2.5 border border-teal-200 shadow-sm space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="wf-route-title" class="text-xs font-extrabold text-slate-900 truncate">정문 → 본관 현관</div>
+            <div id="wf-route-meta" class="text-[10px] font-bold text-emerald-700">🟢 안전 보행로 약 95m · 도보 1분 20초</div>
+          </div>
+          <button id="btn-wf-overview" class="px-2 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-[10px] font-extrabold shrink-0 transition">🗺️ 전체보기</button>
+        </div>
+
+        <!-- 단계별 화살표 이동 안내 목록 -->
+        <div id="wf-steps-list" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
+
+        <!-- 교실 목적지일 때만 나타나는 층 단면 바로 열기 버튼 -->
+        <button id="btn-wf-open-floor" class="hidden w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow transition">
+          🏢 해당 교실 층 단면 바로 열기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🚗 드라이브스루 2대 연속 학생 하차 시뮬레이션 미니 패널 (컴팩트 · 접기 지원 · 좌측 하단) -->
+  <div id="drivethru-panel" class="promo-hide hidden fixed bottom-16 left-3 z-[25] w-[256px] sm:w-[274px] max-h-[47vh] glass-panel rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-pink-200/80">
+    <div class="px-3 py-2 bg-pink-700 text-white flex items-center justify-between gap-1.5 shrink-0">
+      <div class="min-w-0">
+        <h2 class="text-[11px] font-extrabold flex items-center gap-1 truncate"><span>🚗</span><span>드라이브스루 2대 하차 시뮬</span></h2>
+        <p id="dt-course-subtitle" class="text-[9px] text-pink-100 truncate">기지시 진입 → 2대 하차 → 기지시 회차</p>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-dt-collapse" class="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-black transition" title="창 접기/펼치기">▾</button>
+        <button id="btn-dt-close" class="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-black transition" title="닫기">✕</button>
+      </div>
+    </div>
+
+    <!-- 접힘 상태 미니 진행 바 -->
+    <div id="dt-mini-strip" class="hidden px-2.5 py-1.5 bg-white/95 flex-col gap-1 border-t border-pink-100">
+      <div class="flex items-center justify-between gap-1.5">
+        <span id="dt-mini-phase" class="text-[9.5px] font-extrabold text-pink-800 truncate">① 2대 연속 진입</span>
+        <button id="btn-dt-mini-pp" class="px-1.5 py-0.5 rounded bg-pink-700 text-white text-[9px] font-extrabold shrink-0">⏸</button>
+      </div>
+      <div class="w-full h-1 rounded-full bg-slate-200 overflow-hidden">
+        <div id="dt-mini-progress-bar" class="h-full bg-pink-600 rounded-full transition-all duration-150" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div id="dt-panel-body" class="p-2 overflow-y-auto space-y-1.5 text-slate-800 flex-1">
+      <!-- 4가지 진·출입 방향 코스 선택 (기지시 방면 우선 정렬) -->
+      <div class="grid grid-cols-2 gap-1">
+        <button data-dtcourse="gj_to_gj" class="dt-course-btn active px-2 py-1 rounded-xl border border-slate-200 bg-white text-slate-800 text-left transition">
+          <div class="text-[10px] font-extrabold leading-tight">① 기지시 → 기지시</div>
+          <div class="text-[8.5px] opacity-80">좌회전 진입 · 우회전</div>
+        </button>
+        <button data-dtcourse="gj_to_jh" class="dt-course-btn px-2 py-1 rounded-xl border border-slate-200 bg-white text-slate-800 text-left transition">
+          <div class="text-[10px] font-extrabold leading-tight">② 기지시 → 중흥리</div>
+          <div class="text-[8.5px] opacity-80">좌회전 진입 · 좌회전</div>
+        </button>
+        <button data-dtcourse="jh_to_gj" class="dt-course-btn px-2 py-1 rounded-xl border border-slate-200 bg-white text-slate-800 text-left transition">
+          <div class="text-[10px] font-extrabold leading-tight">③ 중흥리 → 기지시</div>
+          <div class="text-[8.5px] opacity-80">우회전 진입 · 우회전</div>
+        </button>
+        <button data-dtcourse="jh_to_jh" class="dt-course-btn px-2 py-1 rounded-xl border border-slate-200 bg-white text-slate-800 text-left transition">
+          <div class="text-[10px] font-extrabold leading-tight">④ 중흥리 → 중흥리</div>
+          <div class="text-[8.5px] opacity-80">우회전 진입 · 좌회전</div>
+        </button>
+      </div>
+
+      <!-- 2대 차량 하차 구역 안내 범례 -->
+      <div class="flex items-center gap-1 text-[8.5px] font-extrabold">
+        <span class="flex-1 text-center px-1.5 py-0.5 rounded-full bg-pink-100 text-pink-900 truncate">🚗 1호차: 꺾는구간</span>
+        <span class="flex-1 text-center px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-900 truncate">🚙 2호차: 직선구간</span>
+      </div>
+
+      <!-- 실시간 상태 & 진행 바 -->
+      <div class="bg-white rounded-xl p-2 border border-pink-200 shadow-sm space-y-1.5">
+        <div class="flex items-center justify-between gap-1">
+          <span id="dt-phase-badge" class="px-2 py-0.5 rounded-full bg-pink-100 text-pink-800 text-[9.5px] font-black truncate">① 2대 연속 진입</span>
+          <span id="dt-speed-label" class="text-[9px] font-bold text-slate-500 shrink-0">서행 15km/h</span>
+        </div>
+
+        <div class="w-full h-1 rounded-full bg-slate-100 overflow-hidden">
+          <div id="dt-progress-bar" class="h-full bg-pink-600 rounded-full transition-all duration-150" style="width:0%"></div>
+        </div>
+
+        <div id="dt-live-guide" class="px-2 py-1.5 rounded-lg bg-pink-50 border border-pink-200 text-[10px] font-extrabold text-pink-950 leading-snug">
+          안내를 준비 중입니다...
+        </div>
+
+        <!-- 4단계 체크리스트 (컴팩트) -->
+        <div id="dt-steps-list" class="space-y-0.5 text-[9.5px]">
+          <div data-dtstep="0" class="dt-step-item px-2 py-1 rounded-lg border border-slate-200 font-bold text-slate-700 leading-tight">① 진입 안내</div>
+          <div data-dtstep="1" class="dt-step-item px-2 py-1 rounded-lg border border-slate-200 font-bold text-slate-700 leading-tight">② 1호차 꺾는 구간 · 2호차 직선 구간 동시 하차</div>
+          <div data-dtstep="2" class="dt-step-item px-2 py-1 rounded-lg border border-slate-200 font-bold text-slate-700 leading-tight">③ 두 학생 안전 이동 확인 후 순차 출발</div>
+          <div data-dtstep="3" class="dt-step-item px-2 py-1 rounded-lg border border-slate-200 font-bold text-slate-700 leading-tight">④ 진출 안내</div>
+        </div>
+
+        <!-- 시뮬레이션 컨트롤 -->
+        <div class="flex items-center gap-1 pt-0.5">
+          <button id="btn-dt-playpause" class="flex-1 py-1 rounded-lg bg-pink-700 hover:bg-pink-800 text-white text-[10px] font-extrabold transition">⏸ 정지</button>
+          <button id="btn-dt-restart" class="px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold transition" title="처음부터">🔄</button>
+          <button id="btn-dt-follow" class="px-1.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold transition" title="카메라 추적">🎥</button>
+          <button id="btn-dt-loop" class="px-1.5 py-1 rounded-lg bg-pink-100 text-pink-900 text-[10px] font-extrabold transition" title="반복 모드">🔁</button>
+          <button id="btn-dt-speed" class="px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold transition">1x</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📺 현관 · 교장실 모니터용 홍보 슬라이드쇼 오버레이 -->
+  <div id="promo-overlay" class="hidden fixed inset-0 z-30 pointer-events-none">
+    <!-- 우측 상단 미니 컨트롤 바 (모니터 조작/전체화면/종료) -->
+    <div class="fixed top-4 right-4 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-slate-900/75 hover:bg-slate-900/92 backdrop-blur-md text-white shadow-2xl border border-white/15 opacity-80 hover:opacity-100 transition">
+      <button id="btn-promo-prev" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/25 text-xs font-black transition" title="이전 장면">◀</button>
+      <button id="btn-promo-playpause" class="px-2.5 h-8 rounded-xl bg-white/10 hover:bg-white/25 text-xs font-extrabold transition" title="일시정지/재생">⏸</button>
+      <button id="btn-promo-next" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/25 text-xs font-black transition" title="다음 장면">▶</button>
+      <button id="btn-promo-fs" class="px-2.5 h-8 rounded-xl bg-white/10 hover:bg-white/25 text-xs font-extrabold transition" title="모니터 전체화면">🖥️</button>
+      <button id="btn-promo-exit" class="px-3 h-8 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-xs font-extrabold transition">✕ 종료</button>
+    </div>
+
+    <!-- 좌측 하단 방송형 장소/시뮬레이션 안내 자막 카드 -->
+    <div class="fixed bottom-6 left-6 right-6 sm:right-auto sm:w-[480px] max-w-[92vw] pointer-events-none">
+      <div class="rounded-3xl bg-slate-950/78 backdrop-blur-md border border-white/15 text-white shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+              <span id="promo-badge" class="text-[11px] sm:text-xs font-extrabold tracking-wide text-emerald-300 uppercase truncate">송악중학교 3D 캠퍼스 안내</span>
+            </div>
+            <span id="promo-counter" class="px-2.5 py-0.5 rounded-full bg-white/12 text-[11px] font-black text-slate-200 shrink-0">01 / 12</span>
+          </div>
+          <h2 id="promo-title" class="text-xl sm:text-2xl font-black tracking-tight leading-snug text-white">송악중학교 캠퍼스 전경</h2>
+          <p id="promo-desc" class="hidden text-xs sm:text-sm font-semibold text-slate-200/95 leading-relaxed pt-0.5"></p>
+        </div>
+        <div class="w-full h-1.5 bg-white/12">
+          <div id="promo-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400 transition-all duration-150" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 whitespace-nowrap"></div>
 
@@ -151,8 +360,7 @@
   
 
   <script id="campus-config-script">
-    // ★ 구글 앱스 스크립트 웹앱 배포 주소(/exec)를 아래 따옴표 안에 붙여넣거나,
-    //   관리자 화면(admin.html)에서 [배포용 index.html 내려받기]를 누르면 자동으로 채워집니다.
+    // ★ 구글 앱스 스크립트 웹앱 배포 주소(/exec)
     window.CAMPUS_SERVER_URL = "";
     window.DEFAULT_CAMPUS_CONFIG = {
   "meta": {
@@ -813,8 +1021,8 @@
         main:      { target: [-3.0, 2.8, 3.5],   r: 34, phi: 1.14, theta: 0.02 },
         gym:       { target: [21.5, 4.6, -11.5], r: 34, phi: 1.08, theta: -0.42 },
         recycle:   { target: [21.5, FIELD_Y + 1.5, 3.2],  r: 17, phi: 1.18, theta: 0.42 },
-        courtyard: { target: [-6.5, 4.2, -16.5], r: 27, phi: 1.05, theta: 0.78 },
-        backyard:  { target: [-9.5, 4.6, -34.8], r: 33, phi: 1.04, theta: -2.55 },
+        courtyard: { target: [1.0, 3.0, -16.2],  r: 18.5, phi: 1.14, theta: 1.54 },
+        backyard:  { target: [-6.5, 2.8, -31.5], r: 22.0, phi: 1.05, theta: -2.14 },
         hscafe:    { target: [5.6, 4.8, -37.2],  r: 21, phi: 1.04, theta: 0.85 }
       };
 
@@ -1196,7 +1404,7 @@
           }
           if (opts.groundAO) applyBottomAO(mCtx, W, H, 0.38, 0.26);
         } else if (type === 'grass') {
-          mCtx.fillStyle = '#87a66b';
+          mCtx.fillStyle = '#749c56';
           mCtx.fillRect(0, 0, W, H);
           bCtx.fillStyle = 'rgb(128,128,128)';
           bCtx.fillRect(0, 0, W, H);
@@ -1205,8 +1413,8 @@
           for (let i = 0; i < 4200; i++) {
             const x = (i * 59 + (i % 17) * 13) % W;
             const y = (i * 31 + (i % 29) * 11) % H;
-            const g = 130 + ((i * 23) % 50);
-            mCtx.fillStyle = `rgba(${Math.floor(g * 0.78)},${g},${Math.floor(g * 0.55)},0.36)`;
+            const g = 122 + ((i * 23) % 54);
+            mCtx.fillStyle = `rgba(${Math.floor(g * 0.68)},${g},${Math.floor(g * 0.46)},0.38)`;
             mCtx.fillRect(x, y, 3, 2);
             const bv = 95 + ((i * 41) % 85);
             bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
@@ -1943,7 +2151,7 @@
         const bCtx = b.getContext('2d');
         const rCtx = r.getContext('2d');
 
-        ctx.fillStyle = '#c95c3c';
+        ctx.fillStyle = '#c65135';
         ctx.fillRect(0, 0, W, H);
         bCtx.fillStyle = 'rgb(124,124,124)';
         bCtx.fillRect(0, 0, W, H);
@@ -1968,7 +2176,7 @@
         const fx = 48, fy = 43, fw = 416, fh = 170;
         const stripes = 10;
         for (let i = 0; i < stripes; i++) {
-          ctx.fillStyle = i % 2 === 0 ? '#3e9255' : '#4aa362';
+          ctx.fillStyle = i % 2 === 0 ? '#2f8d4e' : '#3ca15c';
           ctx.fillRect(fx + (fw / stripes) * i, fy, fw / stripes + 1, fh);
         }
         rCtx.fillStyle = 'rgb(236,236,236)';
@@ -2010,7 +2218,7 @@
         const bCtx = b.getContext('2d');
         const rCtx = r.getContext('2d');
 
-        ctx.fillStyle = '#2d8267';
+        ctx.fillStyle = '#237c62';
         ctx.fillRect(0, 0, W, H);
         bCtx.fillStyle = 'rgb(128,128,128)';
         bCtx.fillRect(0, 0, W, H);
@@ -2163,15 +2371,15 @@
       }
 
       function addPineTree(x, y, z, scale = 1.0) {
-        pendingTrees.push({ type: 'pine', x, y, z, scale, leafHex: 0x3b6944 });
+        pendingTrees.push({ type: 'pine', x, y, z, scale, leafHex: 0x2f633c });
       }
 
-      function addBroadleafTree(x, y, z, scale = 1.0, leafHex = 0x5c8a4d) {
+      function addBroadleafTree(x, y, z, scale = 1.0, leafHex = 0x4d8242) {
         pendingTrees.push({ type: 'broadleaf', x, y, z, scale, leafHex });
       }
 
       function addMetasequoia(x, y, z, scale = 1.0) {
-        pendingTrees.push({ type: 'metasequoia', x, y, z, scale, leafHex: 0x6f7f54 });
+        pendingTrees.push({ type: 'metasequoia', x, y, z, scale, leafHex: 0x5d7a47 });
       }
 
       function buildInstancedCampusTrees() {
@@ -2183,8 +2391,8 @@
 
         const makeToneColors = (baseHex) => {
           const mid = new THREE.Color(baseHex);
-          const dark = mid.clone().multiplyScalar(0.68);
-          const light = mid.clone().lerp(new THREE.Color(0xc8df7c), 0.30);
+          const dark = mid.clone().multiplyScalar(0.62);
+          const light = mid.clone().lerp(new THREE.Color(0xd2e87a), 0.28);
           return [dark, mid, light];
         };
 
@@ -2342,28 +2550,28 @@
         day: {
           label: '☀️ 낮 (맑은 하늘)',
           stops: [
-            [0.00, '#3b78c4'],
-            [0.26, '#7fb1e6'],
-            [0.48, '#d8e8f8'],
-            [0.54, '#cad8c8'],
-            [1.00, '#6f8262']
+            [0.00, '#1f64bd'],
+            [0.26, '#5aa2e8'],
+            [0.48, '#cfe5fb'],
+            [0.54, '#bfd4c2'],
+            [1.00, '#5a7852']
           ],
-          cloudColor: 'rgba(255,255,255,0.34)',
+          cloudColor: 'rgba(255,255,255,0.42)',
           stars: false,
-          disc: { x: 0.62, y: 0.24, r: 28, color: 'rgba(255,252,235,0.55)' },
+          disc: { x: 0.62, y: 0.24, r: 28, color: 'rgba(255,250,228,0.62)' },
           sunPos: [42, 62, 46],
-          sunColor: 0xfff6e5,
-          sunIntensity: 1.12,
-          hemiSky: 0xf0f7ff,
-          hemiGround: 0x7c8a6e,
-          hemiIntensity: 0.82,
+          sunColor: 0xfff3dc,
+          sunIntensity: 1.38,
+          hemiSky: 0xdff0ff,
+          hemiGround: 0x5c6e56,
+          hemiIntensity: 0.62,
           fillPos: [-45, 28, -32],
-          fillColor: 0xdbeafe,
-          fillIntensity: 0.28,
-          fogColor: 0xd9e6f0,
-          fogDensity: 0.0028,
-          bgColor: 0xc5dcf2,
-          exposure: 1.06,
+          fillColor: 0xc2dcff,
+          fillIntensity: 0.22,
+          fogColor: 0xd6e8f8,
+          fogDensity: 0.0020,
+          bgColor: 0xb9d8f4,
+          exposure: 1.02,
           windowEmissive: 0.0,
           glassEmissive: 0.0,
           lampEmissive: 0.15,
@@ -2372,63 +2580,63 @@
         sunset: {
           label: '🌇 노을 (골든 아워)',
           stops: [
-            [0.00, '#24345c'],
-            [0.22, '#6d4c7d'],
-            [0.39, '#d96b43'],
-            [0.49, '#ffb36b'],
-            [0.56, '#7a5a4e'],
-            [1.00, '#3b302c']
+            [0.00, '#1c2d59'],
+            [0.22, '#69457d'],
+            [0.39, '#df643c'],
+            [0.49, '#ffaa5c'],
+            [0.56, '#6c4e48'],
+            [1.00, '#2f2626']
           ],
-          cloudColor: 'rgba(255,192,142,0.34)',
+          cloudColor: 'rgba(255,186,132,0.40)',
           stars: false,
-          disc: { x: 0.22, y: 0.44, r: 44, color: 'rgba(255,200,125,0.68)' },
+          disc: { x: 0.22, y: 0.44, r: 44, color: 'rgba(255,196,118,0.74)' },
           sunPos: [-68, 18, 28],
-          sunColor: 0xff944d,
-          sunIntensity: 1.28,
-          hemiSky: 0xffb480,
-          hemiGround: 0x4a3b47,
-          hemiIntensity: 0.62,
+          sunColor: 0xff8c42,
+          sunIntensity: 1.48,
+          hemiSky: 0xffb885,
+          hemiGround: 0x3b3042,
+          hemiIntensity: 0.50,
           fillPos: [45, 22, -30],
-          fillColor: 0x93a8d8,
-          fillIntensity: 0.24,
-          fogColor: 0xd99b78,
-          fogDensity: 0.0034,
-          bgColor: 0xd99b78,
-          exposure: 1.02,
-          windowEmissive: 0.42,
-          glassEmissive: 0.35,
-          lampEmissive: 1.25,
-          lampLight: 0.55
+          fillColor: 0x8ea6dc,
+          fillIntensity: 0.20,
+          fogColor: 0xd69474,
+          fogDensity: 0.0025,
+          bgColor: 0xd69474,
+          exposure: 1.00,
+          windowEmissive: 0.46,
+          glassEmissive: 0.38,
+          lampEmissive: 1.35,
+          lampLight: 0.65
         },
         night: {
           label: '🌙 야간 (교실·가로등 점등)',
           stops: [
-            [0.00, '#050a18'],
-            [0.26, '#0f1d38'],
-            [0.48, '#1e3254'],
-            [0.55, '#152033'],
-            [1.00, '#0b101b']
+            [0.00, '#040814'],
+            [0.26, '#0c1933'],
+            [0.48, '#192e52'],
+            [0.55, '#121d30'],
+            [1.00, '#080d18']
           ],
-          cloudColor: 'rgba(90,118,164,0.14)',
+          cloudColor: 'rgba(92,124,174,0.16)',
           stars: true,
-          disc: { x: 0.74, y: 0.22, r: 22, color: 'rgba(215,232,255,0.52)' },
+          disc: { x: 0.74, y: 0.22, r: 22, color: 'rgba(218,236,255,0.58)' },
           sunPos: [-36, 54, -40],
-          sunColor: 0x9ec5ff,
-          sunIntensity: 0.38,
-          hemiSky: 0x2a4575,
-          hemiGround: 0x161d2b,
-          hemiIntensity: 0.34,
+          sunColor: 0x9ac4ff,
+          sunIntensity: 0.44,
+          hemiSky: 0x264478,
+          hemiGround: 0x121926,
+          hemiIntensity: 0.28,
           fillPos: [38, 20, 32],
-          fillColor: 0x466399,
-          fillIntensity: 0.18,
-          fogColor: 0x121d33,
-          fogDensity: 0.0040,
-          bgColor: 0x101a2e,
-          exposure: 0.96,
-          windowEmissive: 1.35,
-          glassEmissive: 1.05,
-          lampEmissive: 2.6,
-          lampLight: 2.0
+          fillColor: 0x426199,
+          fillIntensity: 0.16,
+          fogColor: 0x0f1a30,
+          fogDensity: 0.0030,
+          bgColor: 0x0d172b,
+          exposure: 1.00,
+          windowEmissive: 1.45,
+          glassEmissive: 1.12,
+          lampEmissive: 2.8,
+          lampLight: 2.2
         }
       };
 
@@ -2534,15 +2742,15 @@
         const ridgeLayers = [
           {
             radius: 96, depth: 36, maxH: 15.5, baseY: -3.6, seed: 1.2,
-            valleyHex: 0x627f5c, peakHex: 0x7d9876, segX: 72, segZ: 10
+            valleyHex: 0x527850, peakHex: 0x6e916a, segX: 72, segZ: 10
           },
           {
             radius: 132, depth: 46, maxH: 24.0, baseY: -4.2, seed: 4.7,
-            valleyHex: 0x739082, peakHex: 0x91ad9f, segX: 76, segZ: 10
+            valleyHex: 0x63887b, peakHex: 0x82a598, segX: 76, segZ: 10
           },
           {
             radius: 174, depth: 56, maxH: 34.0, baseY: -4.8, seed: 9.1,
-            valleyHex: 0x89a3b4, peakHex: 0xa9c0d1, segX: 80, segZ: 10
+            valleyHex: 0x7d9eb5, peakHex: 0xa0bcd1, segX: 80, segZ: 10
           }
         ];
 
@@ -2689,8 +2897,8 @@
 
       function createSharedMaterials() {
         const grassSet      = createProceduralPBRSet('grass',         { repX: 22, repY: 22 });
-        const asphaltSet    = createProceduralPBRSet('asphalt',       { base: '#525963', repX: 6, repY: 6, tireTracks: false });
-        const roadSet       = createProceduralPBRSet('asphalt',       { base: '#4d545e', repX: 1, repY: 1, tireTracks: true });
+        const asphaltSet    = createProceduralPBRSet('asphalt',       { base: '#434b56', repX: 6, repY: 6, tireTracks: false });
+        const roadSet       = createProceduralPBRSet('asphalt',       { base: '#3e4650', repX: 1, repY: 1, tireTracks: true });
         const concreteSet   = createProceduralPBRSet('concrete',      { repX: 4, repY: 2 });
         const curbSet       = createProceduralPBRSet('granite',       { base: '#cfd3d7', repX: 2, repY: 2 });
         const granSet       = createProceduralPBRSet('granite',       { base: '#9ca3af', repX: 2, repY: 2 });
@@ -2826,12 +3034,61 @@
         focusableMeshes.push(lowerWestJunction);
         const rearMainLane = makeBox(19.7, 0.08, 3.8, asphaltMat, -5.45, COURT_Y + 0.048, -33.7, scene, false, true);
         focusableMeshes.push(rearMainLane);
-        // 돌출 타워 사이 야외 주차 베이 2곳 (서측 베이 x:-12.6~-6.9, 동측 베이 x:-1.8~+4.4, z:-28.6~-32.0)
+        // 돌출 타워 사이 야외 교사용 주차장 베이 2곳 (서측 베이 x:-12.6~-6.9, 동측 베이 x:-1.8~+4.4, z:-28.6~-32.0)
         makeBox(5.8, 0.08, 3.5, asphaltMat, -9.75, COURT_Y + 0.048, -30.3, scene, false, true);
         makeBox(6.2, 0.08, 3.5, asphaltMat,  1.30, COURT_Y + 0.048, -30.3, scene, false, true);
         [-12.1, -10.8, -9.5, -8.2, -1.3, 0.0, 1.3, 2.6, 3.9].forEach((px) => {
           makeBox(0.08, 0.02, 2.8, whiteLineMat, px, COURT_Y + 0.095, -30.15, scene, false, false);
         });
+        // 교사용 주차장 주차 스토퍼(바퀴 멈춤턱)
+        const wheelStopMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65 });
+        [-11.45, -10.15, -8.85, -0.65, 0.65, 1.95, 3.25].forEach((sx) => {
+          makeBox(0.86, 0.09, 0.14, wheelStopMat, sx, COURT_Y + 0.125, -29.05, scene, false, true);
+        });
+        // 교사용 주차장 바닥 노면 표식 (북측·서측 뷰에서 정방향으로 선명하게 가독)
+        const tpMarkCanvas = document.createElement('canvas');
+        tpMarkCanvas.width = 512; tpMarkCanvas.height = 160;
+        const tpCtx = tpMarkCanvas.getContext('2d');
+        tpCtx.fillStyle = '#1e3a5f';
+        tpCtx.fillRect(0, 0, 512, 160);
+        tpCtx.strokeStyle = '#ffffff';
+        tpCtx.lineWidth = 8;
+        tpCtx.strokeRect(8, 8, 496, 144);
+        tpCtx.fillStyle = '#38bdf8';
+        tpCtx.fillRect(22, 28, 102, 104);
+        tpCtx.fillStyle = '#ffffff';
+        tpCtx.font = '900 76px "Inter", "Noto Sans KR", sans-serif';
+        tpCtx.textAlign = 'center';
+        tpCtx.textBaseline = 'middle';
+        tpCtx.fillText('P', 73, 84);
+        tpCtx.font = '900 54px "Noto Sans KR", sans-serif';
+        tpCtx.fillText('교사용 주차장', 310, 84);
+        const tpMarkMat = new THREE.MeshStandardMaterial({ map: setupTex(tpMarkCanvas, 1, 1), roughness: 0.78 });
+        const tpRoadMark = makeBox(6.4, 0.02, 1.95, tpMarkMat, -5.45, COURT_Y + 0.096, -33.65, scene, false, true);
+        tpRoadMark.rotation.y = Math.PI;
+        const tpWestMark = makeBox(4.8, 0.02, 1.48, tpMarkMat, -20.1, COURT_Y + 0.096, -28.6, scene, false, true);
+        tpWestMark.rotation.y = Math.PI;
+        // 교사용 주차장 주차 차량 3대
+        const parkedSpecs = [
+          { x: -11.45, z: -30.25, col: 0xe2e8f0 },
+          { x:  -8.85, z: -30.25, col: 0x334155 },
+          { x:   0.65, z: -30.25, col: 0x94a3b8 }
+        ];
+        const pGlassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.18, metalness: 0.75 });
+        const pWheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
+        parkedSpecs.forEach((pc) => {
+          const pBodyMat = new THREE.MeshStandardMaterial({ color: pc.col, roughness: 0.32, metalness: 0.28 });
+          makeBox(1.06, 0.38, 2.25, pBodyMat, pc.x, COURT_Y + 0.39, pc.z, scene, true, true);
+          makeBox(0.94, 0.34, 1.25, pBodyMat, pc.x, COURT_Y + 0.72, pc.z + 0.12, scene, true, true);
+          makeBox(0.96, 0.24, 1.05, pGlassMat, pc.x, COURT_Y + 0.71, pc.z + 0.12, scene, false, false);
+          [[-0.52, -0.72], [0.52, -0.72], [-0.52, 0.72], [0.52, 0.72]].forEach(([wx, wz]) => {
+            makeBox(0.14, 0.26, 0.34, pWheelMat, pc.x + wx, COURT_Y + 0.21, pc.z + wz, scene, false, false);
+          });
+        });
+        // 교사용 주차장 3D 안내 라벨
+        const teacherParkLbl = createLabelSprite('🅿️ 교사용 주차장', '#0369a1', '#ffffff', 3.4, 0.68);
+        teacherParkLbl.position.set(-5.4, COURT_Y + 3.15, -31.6);
+        scene.add(teacherParkLbl);
 
         // (B) 하부 통로(COURT_Y = 2.0m) -> 상부 통합 평탄 마당(HS_BASE_Y = 3.85m) 와이드 경사 진입로 (사진 44 좌측 도로 고증!)
         const northUpperH = HS_BASE_Y - COURT_Y; // 1.85m
@@ -4774,19 +5031,37 @@
         makeBox(0.045, 0.045, 0.92, railSilverMat, 8.3, COURT_Y + 0.96, -11.85, scene, false, false);
         makeBox(0.03, 0.88, 0.03, railSilverMat, 8.3, COURT_Y + 0.54, -11.42, scene, false, false);
 
-        // 7) 동측 원형 분수대 (중앙 화단 라인 z = -16.0 정렬 -> 남측 본관 앞 보행로가 동측 입구까지 시원하게 개방!)
+        // 7) 동측 원형 연못 · 분수대 (중앙 화단 라인 z = -16.0 정렬 -> 측면 뷰에서 중정·연못이 시원하게 조망!)
         const fnX = 9.3, fnZ = -16.0;
-        const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.65, 0.45, 22), granMat);
-        basinOuter.position.set(fnX, COURT_Y + 0.25, fnZ);
+        const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.72, 1.84, 0.48, 24), granMat);
+        basinOuter.position.set(fnX, COURT_Y + 0.26, fnZ);
         basinOuter.castShadow = true;
         basinOuter.receiveShadow = true;
         scene.add(basinOuter);
-        const waterDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.34, 1.34, 0.1, 22), new THREE.MeshStandardMaterial({ color: 0x67c7eb, roughness: 0.2, metalness: 0.15 }));
-        waterDisc.position.set(fnX, COURT_Y + 0.44, fnZ);
+        const waterDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.50, 1.50, 0.10, 24),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.14, metalness: 0.24, envMapIntensity: 1.45 })
+        );
+        waterDisc.position.set(fnX, COURT_Y + 0.46, fnZ);
         scene.add(waterDisc);
-        const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.85, 12), granMat);
-        nozzle.position.set(fnX, COURT_Y + 0.72, fnZ);
+        const rippleMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+        [0.62, 1.05].forEach((rr) => {
+          const rp = new THREE.Mesh(new THREE.RingGeometry(rr, rr + 0.06, 24), rippleMat);
+          rp.rotation.x = -Math.PI * 0.5;
+          rp.position.set(fnX, COURT_Y + 0.52, fnZ);
+          scene.add(rp);
+        });
+        const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.88, 12), granMat);
+        nozzle.position.set(fnX, COURT_Y + 0.74, fnZ);
         scene.add(nozzle);
+        const jetMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 });
+        const waterJet = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.72, 12, 1, true), jetMat);
+        waterJet.position.set(fnX, COURT_Y + 1.42, fnZ);
+        waterJet.rotation.x = Math.PI;
+        scene.add(waterJet);
+        const pondLbl = createLabelSprite('⛲ 중정 연못·분수대', '#0284c7', '#ffffff', 2.8, 0.56);
+        pondLbl.position.set(fnX, COURT_Y + 2.35, fnZ);
+        scene.add(pondLbl);
 
         // 8) 2단 위로 볼록한 곡면 아치 연결복도
         const archStripTex = createStripedCanopyTexture(12);
@@ -6129,9 +6404,13 @@
           const grid = document.createElement('div');
           grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
           grouped[groupTitle].forEach((rm) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-400 overflow-hidden transition';
+
             const btn = document.createElement('button');
-            btn.className = 'px-3 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 text-left text-xs font-bold text-slate-800 transition truncate';
+            btn.className = 'flex-1 min-w-0 px-2.5 py-2 hover:bg-emerald-50 text-left text-xs font-bold text-slate-800 truncate transition';
             btn.textContent = rm.name;
+            btn.title = '해당 층 단면으로 바로 보기';
             btn.addEventListener('click', () => {
               document.getElementById('directory-modal').classList.add('hidden');
               currentBuilding = rm.bKey;
@@ -6140,7 +6419,19 @@
               camState.desiredSpherical.set(17, 0.62, rm.bKey === 'b3' ? 0.34 : 0.04);
               showToast(`${rm.building} ${rm.floor}층 · ${rm.name}`);
             });
-            grid.appendChild(btn);
+
+            const navBtn = document.createElement('button');
+            navBtn.className = 'px-2 py-2 bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white text-[11px] font-extrabold border-l border-slate-200 shrink-0 transition';
+            navBtn.textContent = '🧭';
+            navBtn.title = `${rm.name}까지 화살표 길안내 보기`;
+            navBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              document.getElementById('directory-modal').classList.add('hidden');
+              if (wayfinderCtrl) wayfinderCtrl.startToRoom(rm);
+            });
+
+            row.append(btn, navBtn);
+            grid.appendChild(row);
           });
           sec.appendChild(grid);
           container.appendChild(sec);
@@ -6191,7 +6482,24 @@
           }
         };
 
+        const tryWayfindingClick = (clientX, clientY) => {
+          if (!wayfinderCtrl || !wayfinderCtrl.isMapPickActive() || pickCallback) return false;
+          const rect = domEl.getBoundingClientRect();
+          const ndc = new THREE.Vector2(
+            ((clientX - rect.left) / rect.width) * 2 - 1,
+            -((clientY - rect.top) / rect.height) * 2 + 1
+          );
+          raycaster.setFromCamera(ndc, camera);
+          const hits = raycaster.intersectObjects(focusableMeshes, false);
+          if (hits.length > 0) {
+            wayfinderCtrl.handleMapPointClick(hits[0].point);
+            return true;
+          }
+          return false;
+        };
+
         let isRightBtn = false;
+        let downX = 0, downY = 0, downTime = 0;
         domEl.addEventListener('mousedown', (e) => {
           if (pickCallback && e.button === 0) {
             const rect = domEl.getBoundingClientRect();
@@ -6212,14 +6520,24 @@
           }
           isDragging = true;
           isRightBtn = e.button === 2;
-          lastX = e.clientX; lastY = e.clientY;
+          lastX = downX = e.clientX;
+          lastY = downY = e.clientY;
+          downTime = Date.now();
         });
         window.addEventListener('mousemove', (e) => {
           if (!isDragging) return;
           onDragMove(e.clientX - lastX, e.clientY - lastY, isRightBtn);
           lastX = e.clientX; lastY = e.clientY;
         });
-        window.addEventListener('mouseup', () => { isDragging = false; isRightBtn = false; });
+        window.addEventListener('mouseup', (e) => {
+          if (isDragging && !isRightBtn && e.target === domEl) {
+            const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+            if (moved < 6 && Date.now() - downTime < 450) {
+              tryWayfindingClick(e.clientX, e.clientY);
+            }
+          }
+          isDragging = false; isRightBtn = false;
+        });
         domEl.addEventListener('contextmenu', (e) => e.preventDefault());
         domEl.addEventListener('dblclick', (e) => focusAtScreen(e.clientX, e.clientY));
 
@@ -6228,6 +6546,7 @@
           camState.desiredSpherical.radius = Math.max(8, Math.min(135, camState.desiredSpherical.radius * (1 + e.deltaY * 0.001)));
         }, { passive: false });
 
+        let touchDownX = 0, touchDownY = 0, touchDownTime = 0;
         domEl.addEventListener('touchstart', (e) => {
           if (e.touches.length === 1) {
             const now = Date.now();
@@ -6236,8 +6555,9 @@
             }
             lastTapTime = now;
             isDragging = true;
-            lastX = e.touches[0].clientX;
-            lastY = e.touches[0].clientY;
+            lastX = touchDownX = e.touches[0].clientX;
+            lastY = touchDownY = e.touches[0].clientY;
+            touchDownTime = now;
           } else if (e.touches.length === 2) {
             isDragging = false;
             pinchStartDist = Math.hypot(
@@ -6266,7 +6586,15 @@
           }
         }, { passive: true });
 
-        domEl.addEventListener('touchend', () => { isDragging = false; pinchStartDist = 0; });
+        domEl.addEventListener('touchend', (e) => {
+          if (isDragging && e.changedTouches && e.changedTouches.length === 1) {
+            const t = e.changedTouches[0];
+            if (Math.hypot(t.clientX - touchDownX, t.clientY - touchDownY) < 10 && Date.now() - touchDownTime < 380) {
+              tryWayfindingClick(t.clientX, t.clientY);
+            }
+          }
+          isDragging = false; pinchStartDist = 0;
+        });
 
         window.addEventListener('keydown', (e) => {
           if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
@@ -6320,6 +6648,9 @@
         const dt = Math.min(0.05, clock.getDelta());
 
         updateFoliageWind(dt);
+        if (wayfinderCtrl) wayfinderCtrl.update(dt);
+        if (driveThruCtrl) driveThruCtrl.update(dt);
+        if (promoCtrl) promoCtrl.update(dt);
 
         const moveF = (keysDown.has('KeyW') || keysDown.has('ArrowUp') ? 1 : 0) -
                       (keysDown.has('KeyS') || keysDown.has('ArrowDown') ? 1 : 0);
@@ -6344,6 +6675,2073 @@
         camera.lookAt(camState.target);
 
         renderer.render(scene, camera);
+      }
+
+
+      // ==================== 9.2. 안전 인도 화살표 길찾기 · 2대 연속 하차 시뮬레이션 · 홍보 슬라이드쇼 ====================
+      let wayfinderCtrl = null;
+      let driveThruCtrl = null;
+      let promoCtrl = null;
+
+      // (A) 3D 학생 캐릭터 생성기 (드라이브스루 학생 하차 연출 전용)
+      function createVirtualStudentCharacter(opts = {}) {
+        const root = new THREE.Group();
+        const blazerHex = opts.blazerColor || 0x1e3a5f;
+        const bagHex    = opts.bagColor    || 0xf59e0b;
+        const hairHex   = opts.hairColor   || 0x1e1b18;
+        const ringHex   = opts.ringColor   || 0x10b981;
+
+        const skinMat   = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.65 });
+        const hairMat   = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.78 });
+        const blazerMat = new THREE.MeshStandardMaterial({ color: blazerHex, roughness: 0.58 });
+        const shirtMat  = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+        const tieMat    = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
+        const pantsMat  = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 });
+        const shoeMat   = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+        const bagMat    = new THREE.MeshStandardMaterial({ color: bagHex, roughness: 0.62 });
+        const eyeMat    = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+
+        const ringMesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.42, 0.58, 24),
+          new THREE.MeshBasicMaterial({ color: ringHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+        );
+        ringMesh.rotation.x = -Math.PI * 0.5;
+        ringMesh.position.y = 0.05;
+        root.add(ringMesh);
+
+        const bodyGroup = new THREE.Group();
+        root.add(bodyGroup);
+
+        const legGeo = new THREE.CylinderGeometry(0.11, 0.095, 0.66, 10);
+        const shoeGeo = new THREE.BoxGeometry(0.19, 0.13, 0.31);
+        const makeLeg = (ox) => {
+          const piv = new THREE.Group();
+          piv.position.set(ox, 0.72, 0);
+          const leg = new THREE.Mesh(legGeo, pantsMat);
+          leg.position.y = -0.33;
+          leg.castShadow = true;
+          const shoe = new THREE.Mesh(shoeGeo, shoeMat);
+          shoe.position.set(0, -0.66, 0.06);
+          shoe.castShadow = true;
+          piv.add(leg, shoe);
+          bodyGroup.add(piv);
+          return piv;
+        };
+        const leftLeg = makeLeg(-0.15);
+        const rightLeg = makeLeg(0.15);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.66, 0.30), blazerMat);
+        torso.position.set(0, 1.05, 0);
+        torso.castShadow = true;
+        bodyGroup.add(torso);
+
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.20, 0.315), shirtMat);
+        collar.position.set(0, 1.28, 0.01);
+        bodyGroup.add(collar);
+
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.325), tieMat);
+        tie.position.set(0, 1.16, 0.012);
+        bodyGroup.add(tie);
+
+        const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.48, 0.22), bagMat);
+        backpack.position.set(0, 1.08, -0.24);
+        backpack.castShadow = true;
+        bodyGroup.add(backpack);
+
+        const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.56, 8);
+        const handGeo = new THREE.SphereGeometry(0.082, 8, 8);
+        const makeArm = (ox) => {
+          const piv = new THREE.Group();
+          piv.position.set(ox, 1.32, 0);
+          const arm = new THREE.Mesh(armGeo, blazerMat);
+          arm.position.y = -0.26;
+          arm.castShadow = true;
+          const hand = new THREE.Mesh(handGeo, skinMat);
+          hand.position.y = -0.55;
+          piv.add(arm, hand);
+          bodyGroup.add(piv);
+          return piv;
+        };
+        const leftArm = makeArm(-0.34);
+        const rightArm = makeArm(0.34);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.62, 0);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), skinMat);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        const hairCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.295, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          hairMat
+        );
+        hairCap.position.set(0, 0.02, -0.02);
+        hairCap.rotation.x = -0.22;
+        headGroup.add(hairCap);
+
+        const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), hairMat);
+        hairBack.position.set(0, -0.04, -0.10);
+        headGroup.add(hairBack);
+
+        [-0.095, 0.095].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+          eye.position.set(ex, 0.01, 0.255);
+          headGroup.add(eye);
+        });
+        bodyGroup.add(headGroup);
+
+        const tag = createLabelSprite(opts.label || '🎒 안전 하차 학생', opts.tagBg || '#be185d', '#ffffff', 2.6, 0.60, false);
+        tag.position.set(0, 2.55, 0);
+        root.add(tag);
+
+        const scale = opts.scale || 0.96;
+        root.scale.set(scale, scale, scale);
+
+        let walkPhase = 0;
+        let lastLabelKey = '';
+        return {
+          root,
+          tag,
+          ringMesh,
+          setLabel(text, bg) {
+            const key = text + '|' + (bg || '');
+            if (key === lastLabelKey) return;
+            lastLabelKey = key;
+            updateLabelSpriteTexture(tag, text, bg || opts.tagBg || '#be185d', '#ffffff');
+          },
+          animateWalk(dt, speedRatio = 1.0) {
+            walkPhase += dt * 9.5 * Math.max(0.5, speedRatio);
+            const swing = Math.sin(walkPhase) * 0.62;
+            leftLeg.rotation.x = swing;
+            rightLeg.rotation.x = -swing;
+            leftArm.rotation.x = -swing * 0.85;
+            rightArm.rotation.x = swing * 0.85;
+            leftArm.rotation.z = 0.06;
+            rightArm.rotation.z = -0.06;
+            bodyGroup.position.y = Math.abs(Math.sin(walkPhase)) * 0.09;
+            headGroup.rotation.y = Math.sin(walkPhase * 0.5) * 0.06;
+            ringMesh.scale.setScalar(1.0 + Math.sin(walkPhase * 0.6) * 0.08);
+          },
+          animateIdleWave(dt, wave = false) {
+            walkPhase += dt * 7.5;
+            leftLeg.rotation.x *= 0.85;
+            rightLeg.rotation.x *= 0.85;
+            leftArm.rotation.x *= 0.85;
+            leftArm.rotation.z = 0.06;
+            if (wave) {
+              rightArm.rotation.x = -0.25;
+              rightArm.rotation.z = -2.45 + Math.sin(walkPhase) * 0.35;
+              headGroup.rotation.z = Math.sin(walkPhase * 0.5) * 0.08;
+            } else {
+              rightArm.rotation.x *= 0.85;
+              rightArm.rotation.z = -0.06;
+              headGroup.rotation.z = 0;
+            }
+            bodyGroup.position.y = Math.sin(walkPhase * 0.4) * 0.025;
+            ringMesh.scale.setScalar(1.0 + Math.sin(walkPhase * 0.5) * 0.10);
+          }
+        };
+      }
+
+      // (B) 극장 대피로형 흐르는 화살표 리본 텍스처 & 메시 빌더
+      function createFlowingChevronTexture(laneBg, borderCol, arrowCol) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 256);
+
+        ctx.fillStyle = laneBg;
+        ctx.fillRect(10, 0, 108, 256);
+        ctx.fillStyle = borderCol;
+        ctx.fillRect(8, 0, 7, 256);
+        ctx.fillRect(113, 0, 7, 256);
+
+        const drawChevron = (cy) => {
+          ctx.save();
+          ctx.shadowColor = arrowCol;
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = arrowCol;
+          ctx.beginPath();
+          ctx.moveTo(64, cy - 34);
+          ctx.lineTo(102, cy + 12);
+          ctx.lineTo(82, cy + 12);
+          ctx.lineTo(64, cy - 10);
+          ctx.lineTo(46, cy + 12);
+          ctx.lineTo(26, cy + 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawChevron(68);
+        drawChevron(196);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = maxAnisotropy;
+        tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function buildEvacuationArrowRibbon(pts, opts = {}) {
+        const width = opts.width || 1.08;
+        const yLift = opts.yLift !== undefined ? opts.yLift : 0.16;
+        const laneBg = opts.laneBg || 'rgba(6, 95, 70, 0.78)';
+        const borderCol = opts.borderCol || '#6ee7b7';
+        const arrowCol = opts.arrowCol || '#ffffff';
+        const chevHex = opts.chevHex || 0x34d399;
+
+        const grp = new THREE.Group();
+        if (!pts || pts.length < 2) return { group: grp, tex: null, chevrons: [] };
+
+        const hw = width * 0.5;
+        const n = pts.length;
+        const leftPts = [], rightPts = [];
+        let distAcc = 0;
+
+        for (let i = 0; i < n; i++) {
+          if (i > 0) distAcc += pts[i].distanceTo(pts[i - 1]);
+          const prev = pts[Math.max(0, i - 1)];
+          const next = pts[Math.min(n - 1, i + 1)];
+          const tx = next.x - prev.x;
+          const tz = next.z - prev.z;
+          const len = Math.hypot(tx, tz) || 1;
+          const rx = -tz / len;
+          const rz = tx / len;
+          const py = pts[i].y + yLift;
+          leftPts.push({ x: pts[i].x - rx * hw, y: py, z: pts[i].z - rz * hw, d: distAcc });
+          rightPts.push({ x: pts[i].x + rx * hw, y: py, z: pts[i].z + rz * hw, d: distAcc });
+        }
+
+        const pos = [];
+        const uv = [];
+        const tileLen = Math.max(1.5, width * 2.2);
+        for (let i = 0; i < n - 1; i++) {
+          const L0 = leftPts[i], L1 = leftPts[i + 1];
+          const R0 = rightPts[i], R1 = rightPts[i + 1];
+          const v0 = L0.d / tileLen;
+          const v1 = L1.d / tileLen;
+          pos.push(L0.x, L0.y, L0.z, R0.x, R0.y, R0.z, R1.x, R1.y, R1.z);
+          pos.push(L0.x, L0.y, L0.z, R1.x, R1.y, R1.z, L1.x, L1.y, L1.z);
+          uv.push(0, v0, 1, v0, 1, v1);
+          uv.push(0, v0, 1, v1, 0, v1);
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.computeVertexNormals();
+
+        const tex = createFlowingChevronTexture(laneBg, borderCol, arrowCol);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: 0.96,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4
+        });
+        const ribbonMesh = new THREE.Mesh(geo, mat);
+        ribbonMesh.renderOrder = 6;
+        grp.add(ribbonMesh);
+
+        const arrowShape = new THREE.Shape();
+        arrowShape.moveTo(0, 0.44);
+        arrowShape.lineTo(0.36, -0.14);
+        arrowShape.lineTo(0.16, -0.14);
+        arrowShape.lineTo(0.16, -0.36);
+        arrowShape.lineTo(-0.16, -0.36);
+        arrowShape.lineTo(-0.16, -0.14);
+        arrowShape.lineTo(-0.36, -0.14);
+        arrowShape.closePath();
+        const chevGeo = new THREE.ShapeGeometry(arrowShape);
+        chevGeo.rotateX(-Math.PI * 0.5);
+        chevGeo.rotateY(Math.PI);
+
+        const chevrons = [];
+        const spacing = opts.chevSpacing || 3.4;
+        let nextTargetD = spacing * 0.55;
+        let acc = 0;
+        let chevIdx = 0;
+
+        for (let i = 0; i < n - 1; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const segLen = a.distanceTo(b);
+          if (segLen < 1e-4) continue;
+          while (nextTargetD <= acc + segLen) {
+            const localT = (nextTargetD - acc) / segLen;
+            const p = new THREE.Vector3().lerpVectors(a, b, localT);
+            const cMat = new THREE.MeshBasicMaterial({
+              color: chevHex,
+              transparent: true,
+              opacity: 0.92,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            });
+            const m = new THREE.Mesh(chevGeo, cMat);
+            m.position.set(p.x, p.y + yLift + 0.14, p.z);
+            m.lookAt(b.x, b.y + yLift + 0.14, b.z);
+            m.renderOrder = 7;
+            grp.add(m);
+            chevrons.push({ mesh: m, mat: cMat, idx: chevIdx++ });
+            nextTargetD += spacing;
+          }
+          acc += segLen;
+        }
+
+        return { group: grp, tex, chevrons };
+      }
+
+      // (C) 3D 모형 자동차 생성기 (색상 커스텀 · 회전 바퀴 · 브레이크등 · 좌/우 방향지시등 · 비상등 · 개폐 조수석 문)
+      function createDriveThruCar(opts = {}) {
+        const root = new THREE.Group();
+        const bodyHex   = opts.bodyColor   !== undefined ? opts.bodyColor   : 0xf8fafc;
+        const accentHex = opts.accentColor !== undefined ? opts.accentColor : 0x334155;
+        const initTagBg = opts.tagBg || '#db2777';
+        const initLabel = opts.label || '🚗 1호차 · 진입 중';
+
+        const bodyMat   = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.24, metalness: 0.35, envMapIntensity: 1.4 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.55, metalness: 0.35 });
+        const glassMat  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.12, metalness: 0.82, envMapIntensity: 1.5 });
+        const tireMat   = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88 });
+        const rimMat    = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+        const headMat   = new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfef3c7, emissiveIntensity: 0.9, roughness: 0.2 });
+        const brakeMat  = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.35, roughness: 0.25 });
+        const blinkLMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.0, roughness: 0.3 });
+        const blinkRMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.0, roughness: 0.3 });
+
+        const chassis = new THREE.Group();
+        root.add(chassis);
+
+        const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.52, 3.68), bodyMat);
+        lowerBody.position.set(0, 0.56, 0);
+        lowerBody.castShadow = true;
+        lowerBody.receiveShadow = true;
+        chassis.add(lowerBody);
+
+        const bumperTrim = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.16, 3.74), accentMat);
+        bumperTrim.position.set(0, 0.34, 0);
+        chassis.add(bumperTrim);
+
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.56, 2.02), bodyMat);
+        cabin.position.set(0, 1.08, -0.22);
+        cabin.castShadow = true;
+        chassis.add(cabin);
+
+        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.44, 0.08), glassMat);
+        frontGlass.position.set(0, 1.06, 0.80);
+        frontGlass.rotation.x = -0.34;
+        chassis.add(frontGlass);
+
+        const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 0.08), glassMat);
+        rearGlass.position.set(0, 1.08, -1.23);
+        rearGlass.rotation.x = 0.24;
+        chassis.add(rearGlass);
+
+        const sideGlassL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 1.68), glassMat);
+        sideGlassL.position.set(0.74, 1.08, -0.22);
+        chassis.add(sideGlassL);
+
+        const sideGlassR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 1.68), glassMat);
+        sideGlassR.position.set(-0.74, 1.08, -0.22);
+        chassis.add(sideGlassR);
+
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.22, 0.08), accentMat);
+        grille.position.set(0, 0.52, 1.84);
+        chassis.add(grille);
+
+        [-0.90, 0.90].forEach((mx) => {
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.14), bodyMat);
+          mirror.position.set(mx, 0.92, 0.58);
+          chassis.add(mirror);
+        });
+
+        // 우측(조수석, 차량 전방 +Z 기준 우측 = -X) 바깥쪽 개폐 문
+        const doorPivot = new THREE.Group();
+        doorPivot.position.set(-0.83, 0.60, 0.66);
+        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.50, 0.92), bodyMat);
+        doorPanel.position.set(0, 0, -0.46);
+        const doorWin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.78), glassMat);
+        doorWin.position.set(0.03, 0.43, -0.46);
+        doorPivot.add(doorPanel, doorWin);
+        chassis.add(doorPivot);
+
+        [-0.58, 0.58].forEach((lx) => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.15, 0.08), headMat);
+          hl.position.set(lx, 0.60, 1.85);
+          chassis.add(hl);
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), brakeMat);
+          tl.position.set(lx, 0.64, -1.85);
+          chassis.add(tl);
+        });
+        [[0.74, blinkLMat], [-0.74, blinkRMat]].forEach(([bx, bMat]) => {
+          [1.82, -1.82].forEach((bz) => {
+            const bl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.10), bMat);
+            bl.position.set(bx, 0.56, bz);
+            chassis.add(bl);
+          });
+        });
+
+        const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 16);
+        wheelGeo.rotateZ(Math.PI * 0.5);
+        const rimGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.26, 10);
+        rimGeo.rotateZ(Math.PI * 0.5);
+        const spokeGeo = new THREE.BoxGeometry(0.27, 0.28, 0.05);
+        const wheels = [];
+        [[-0.82, 1.15], [0.82, 1.15], [-0.82, -1.12], [0.82, -1.12]].forEach(([wx, wz]) => {
+          const wg = new THREE.Group();
+          wg.position.set(wx, 0.32, wz);
+          const tire = new THREE.Mesh(wheelGeo, tireMat);
+          tire.castShadow = true;
+          const rim = new THREE.Mesh(rimGeo, rimMat);
+          const spoke = new THREE.Mesh(spokeGeo, accentMat);
+          wg.add(tire, rim, spoke);
+          root.add(wg);
+          wheels.push(wg);
+        });
+
+        const tag = createLabelSprite(initLabel, initTagBg, '#ffffff', 3.4, 0.66, false);
+        tag.position.set(0, 2.28, 0);
+        root.add(tag);
+
+        let lastLabelKey = '';
+        return {
+          root,
+          wheels,
+          doorPivot,
+          setBrake(on) { brakeMat.emissiveIntensity = on ? 2.4 : 0.35; },
+          setBlinkers(leftOn, rightOn) {
+            blinkLMat.emissiveIntensity = leftOn ? 2.6 : 0.0;
+            blinkRMat.emissiveIntensity = rightOn ? 2.6 : 0.0;
+          },
+          setDoorAngle(rad) { doorPivot.rotation.y = rad; },
+          setLabel(text, bg) {
+            const key = text + '|' + (bg || initTagBg);
+            if (key === lastLabelKey) return;
+            lastLabelKey = key;
+            updateLabelSpriteTexture(tag, text, bg || initTagBg, '#ffffff');
+          },
+          spinWheels(distDelta) {
+            const ang = distDelta / 0.32;
+            for (let i = 0; i < wheels.length; i++) wheels[i].rotation.x += ang;
+          }
+        };
+      }
+
+      // (D) 송악중학교 극장 대피로 스타일 3D 화살표 길찾기 컨트롤러 (안전 인도 전용 — 운동장 횡단 경로 완전 제거!)
+      function initCampusWayfinder() {
+        const yWest = (z) => getWestRoadY(z) + 0.09;
+        const yEast = (z) => getEastRoadY(z) + 0.14;
+        const yPark = getWestRoadY(15.2) + 0.10;
+
+        const NODES = {
+          gate:           { x: -6.2,  y: FIELD_Y + 0.11, z: 34.4,  label: '정문 (보행자 입구)' },
+          bus:            { x:  4.65, y: FIELD_Y + 0.11, z: 35.15, label: '송악중학교 버스정류장' },
+          bus_link:       { x:  0.8,  y: FIELD_Y + 0.11, z: 35.0,  label: '정문 동측 횡단보도 앞' },
+          dropoff:        { x: -1.6,  y: FIELD_Y + 0.11, z: 29.0,  label: '학생 승하차 구역' },
+          gate_east_open: { x: 10.9,  y: FIELD_Y + 0.11, z: 28.4,  label: '정문 우측 보행 통로' },
+          gate_west_p:    { x: -11.5, y: FIELD_Y + 0.12, z: 31.2,  label: '정문 서측 보도' },
+          gate_keeper:    { x: -13.6, y: FIELD_Y + 0.13, z: 28.8,  label: '학교지킴이실 · 정자' },
+          west_gate:      { x: -19.2, y: FIELD_Y + 0.09, z: 34.4,  label: '좌측 교문' },
+          west_road_bot:  { x: -19.7, y: yWest(28.0),    z: 28.0,  label: '좌측 진입로 오르막 시작' },
+          west_road_park: { x: -19.7, y: yWest(15.2),    z: 15.2,  label: '좌측 진입로 · 신설주차장 앞' },
+          parking:        { x: -29.2, y: yPark,          z: 11.3,  label: '신설 주차장' },
+          west_road_top:  { x: -19.3, y: UPPER_Y + 0.10, z: 0.4,   label: '제3관 앞 콘크리트 마당' },
+          b3_ent:         { x: -16.85,y: UPPER_Y + 0.10, z: -2.0,  label: '제3관 남측 입구' },
+
+          field_south_e:  { x:  9.5,  y: FIELD_Y + 0.12, z: 26.8,  label: '운동장 남동측 가로수 인도' },
+          field_south_m:  { x: -2.2,  y: FIELD_Y + 0.12, z: 26.8,  label: '운동장 남측 중앙 보도' },
+          field_south_w:  { x: -10.5, y: FIELD_Y + 0.12, z: 26.8,  label: '운동장 남서측 가로수 인도' },
+          west_apron_s:   { x: -15.5, y: FIELD_Y + 0.10, z: 25.8,  label: '운동장 서측 포장 통로 남단' },
+          west_apron_m:   { x: -15.5, y: FIELD_Y + 0.10, z: 15.2,  label: '운동장 서측 옹벽 옆 인도' },
+          field_center:   { x: -2.2,  y: FIELD_Y + 0.10, z: 18.2,  label: '운동장 · 인조잔디 축구장' },
+          bball:          { x: -2.2,  y: FIELD_Y + 0.10, z: 8.2,   label: '농구장 (2.5코트)' },
+          stand_w_bot:    { x: -13.8, y: FIELD_Y + 0.10, z: 4.8,   label: '스탠드 서측 계단 아래' },
+          stand_w_top:    { x: -13.8, y: UPPER_Y + 0.09, z: 1.4,   label: '스탠드 서측 계단 위' },
+          stand_e_bot:    { x:  6.3,  y: FIELD_Y + 0.10, z: 4.8,   label: '스탠드 동측 계단 아래' },
+          stand_e_top:    { x:  6.3,  y: UPPER_Y + 0.09, z: 1.4,   label: '스탠드 동측 계단 위' },
+
+          main_plaza_w:   { x: -13.8, y: UPPER_Y + 0.09, z: 0.2,   label: '본관 앞 광장 서측' },
+          main_plaza_c:   { x: -3.2,  y: UPPER_Y + 0.09, z: 0.2,   label: '본관 앞 적벽돌 광장' },
+          main_ent:       { x: -3.2,  y: UPPER_Y + 0.12, z: -1.6,  label: '본관 중앙 현관' },
+          main_plaza_e:   { x:  6.3,  y: UPPER_Y + 0.09, z: 0.2,   label: '본관 앞 광장 동측' },
+
+          east_walk_s:    { x: 12.7,  y: FIELD_Y + 0.14, z: 27.6,  label: '동측 인도 (차단기 앞)' },
+          east_walk_m:    { x: 12.7,  y: FIELD_Y + 0.14, z: 15.6,  label: '운동장 동측 보도블록 인도' },
+          east_walk_n:    { x: 12.7,  y: FIELD_Y + 0.14, z: 4.4,   label: '동측 인도 북단 (스탠드·분리수거 갈림길)' },
+          recycle_junc:   { x: 15.8,  y: FIELD_Y + 0.12, z: 3.2,   label: '분리수거장 진입로' },
+          recycle:        { x: 21.5,  y: FIELD_Y + 0.10, z: 3.2,   label: '분리수거장' },
+          east_slope_mid: { x: 13.3,  y: yEast(-6.8),    z: -6.8,  label: '경비실 앞 동측 오르막 인도' },
+          court_entry:    { x: 12.4,  y: COURT_Y + 0.09, z: -12.5, label: '학교 · 중정 입구' },
+
+          court_e:        { x:  8.0,  y: COURT_Y + 0.09, z: -13.5, label: '중정 정원 (분수대 옆)' },
+          court_center:   { x: -2.45, y: COURT_Y + 0.09, z: -13.6, label: '중정 정원 중앙 (연결복도 앞)' },
+          court_arch:     { x: -3.6,  y: COURT_Y + 0.09, z: -18.0, label: '아치 연결복도 아래' },
+          b2_ent:         { x: -3.6,  y: B2_BASE_Y + 0.04, z: -20.2, label: '제2관(특별실) 중앙 현관' },
+          court_w:        { x: -14.2, y: COURT_Y + 0.09, z: -14.3, label: '중정 서측 통로 (정자 앞)' },
+          piloti:         { x: -17.5, y: COURT_Y + 0.09, z: -18.4, label: '제3관 북측 필로티 통로' },
+          back_yard:      { x: -19.8, y: COURT_Y + 0.09, z: -29.5, label: '교사용 주차장 (제2관 뒤편)' },
+          nw_ramp_bot:    { x: -20.0, y: COURT_Y + 0.09, z: -32.4, label: '북서측 경사로 하단' },
+          nw_ramp_top:    { x: -20.0, y: HS_BASE_Y + 0.08, z: -38.8, label: '북서측 상부 마당' },
+          elec_shed:      { x: -16.4, y: HS_BASE_Y + 0.08, z: -40.2, label: '전기시설 · 창고' },
+          hs_west:        { x: -8.6,  y: HS_BASE_Y + 0.08, z: -40.2, label: '고교 급식실 서측 마당' },
+
+          hill_start:     { x: 12.82, y: COURT_Y + 0.14, z: -15.5, label: '체육관 언덕길 보도 시작' },
+          hill_gym_junc:  { x: 12.82, y: GYM_BASE_Y + 0.14, z: -24.6, label: '체육관 언덕길 상단' },
+          gym_gate:       { x: 20.2,  y: GYM_BASE_Y + 0.10, z: -24.6, label: '체육관 서측 마당 입구' },
+          gym_ent:        { x: 20.6,  y: GYM_BASE_Y + 0.10, z: -12.8, label: '체육관 · 급식실 입구' },
+          hill_hs_top:    { x: 12.82, y: yEast(-33.6),   z: -33.6, label: '동측 언덕길 광폭 계단 위' },
+          hs_stair_bot:   { x:  9.8,  y: HS_BASE_Y + 0.10, z: -33.6, label: '주황 벽돌 광장 (계단 아래)' },
+          hs_plaza_arch:  { x:  6.8,  y: HS_BASE_Y + 0.10, z: -33.6, label: '광장 아치 캐노피 · 제2관 1.5층 출구' },
+          hs_ent:         { x:  6.2,  y: HS_BASE_Y + 0.10, z: -42.8, label: '고교 급식실(1F) · 다목적실(2F) 정면' }
+        };
+
+        // 안전 인도(보행로) 전용 간선: 운동장·농구장을 가로지르는 통과 간선 완전 제거!
+        const EDGES = [
+          ['gate', 'bus_link', '정문 횡단보도 앞을 지나 동쪽 인도로 이동', 'linear'],
+          ['bus_link', 'bus', '송악중학교 버스정류장 도착', 'linear'],
+          ['gate', 'dropoff', '정문을 통과해 파란색 승하차 구역 보행로로 진입', 'linear'],
+          ['gate', 'gate_west_p', '정문 서측 인도를 따라 학교지킴이실 방면 이동', 'linear'],
+          ['gate_west_p', 'gate_keeper', '학교지킴이실과 정자 앞 휴게 공간 도착', 'linear'],
+          ['gate_keeper', 'field_south_w', '지킴이실 옆 운동장 남서측 가로수 인도로 진입', 'linear'],
+          ['gate', 'west_gate', '정문 앞 인도를 따라 서쪽(기지시 방면) 좌측 교문으로 이동', 'linear'],
+          ['west_gate', 'west_road_bot', '좌측 교문으로 들어가 완만한 오르막길 진입', 'westRoad'],
+          ['west_road_bot', 'west_road_park', '옹벽 옆 좌측 경사 진입로를 따라 신설 주차장 앞까지 오르막 이동', 'westRoad'],
+          ['west_road_park', 'parking', '왼쪽 주차장 입구로 진입해 신설 주차장 도착', 'linear'],
+          ['west_road_park', 'west_road_top', '좌측 경사 진입로를 끝까지 올라 제3관 앞 콘크리트 마당 진입', 'westRoad'],
+          ['west_road_top', 'b3_ent', '제3관 남측 1층 출입구 도착', 'linear'],
+          ['west_road_top', 'main_plaza_w', '제3관 마당에서 동쪽 본관 앞 적벽돌 광장으로 이동', 'linear'],
+
+          ['dropoff', 'gate_east_open', '승하차 구역 동측 보행 통로로 이동', 'linear'],
+          ['dropoff', 'field_south_m', '승하차 구역에서 운동장 남측 가로수 보도로 이동', 'linear'],
+          ['gate_east_open', 'field_south_e', '운동장 남동측 가로수 인도로 진입', 'linear'],
+          ['gate_east_open', 'east_walk_s', '차단기 앞 동측 보도블록 인도로 진입', 'linear'],
+          ['field_south_e', 'field_south_m', '운동장 남측 가로수 인도를 따라 중앙으로 이동', 'linear'],
+          ['field_south_m', 'field_south_w', '운동장 남측 가로수 인도를 따라 서쪽으로 이동', 'linear'],
+          ['field_south_w', 'west_apron_s', '운동장 남서측 코너 포장 통로로 이동', 'linear'],
+          ['west_apron_s', 'west_apron_m', '서측 옹벽 옆 포장 인도를 따라 북쪽으로 직진', 'linear'],
+          ['west_apron_m', 'stand_w_bot', '서측 포장 인도를 따라 스탠드 서측 8단 계단 앞 도착', 'linear'],
+
+          // 운동장 · 농구장 말단 진입 전용 (다른 건물로 갈 때 절대 가로지르지 않음!)
+          ['field_south_m', 'field_center', '운동장 남측 보도에서 운동장(인조잔디 축구장) 진입', 'linear'],
+          ['stand_w_bot', 'bball', '스탠드 서측 보행로에서 농구장(2.5코트) 진입', 'linear'],
+
+          // 스탠드 계단 · 본관 광장
+          ['east_walk_n', 'stand_e_bot', '동측 인도 북단에서 스탠드 앞 보행로로 꺾어 동측 8단 계단 앞 이동', 'linear'],
+          ['stand_w_bot', 'stand_w_top', '스탠드 서측 8단 광폭 계단을 올라 본관 광장으로 상승', 'linear'],
+          ['stand_e_bot', 'stand_e_top', '스탠드 동측 8단 광폭 계단을 올라 본관 광장으로 상승', 'linear'],
+          ['stand_w_top', 'main_plaza_w', '본관 앞 적벽돌 광장 서측 진입', 'linear'],
+          ['stand_e_top', 'main_plaza_e', '본관 앞 적벽돌 광장 동측 진입', 'linear'],
+          ['main_plaza_w', 'main_plaza_c', '본관 앞 적벽돌 광장을 따라 중앙 현관 앞으로 이동', 'linear'],
+          ['main_plaza_e', 'main_plaza_c', '본관 앞 적벽돌 광장을 따라 중앙 현관 앞으로 이동', 'linear'],
+          ['main_plaza_c', 'main_ent', '본관 중앙 현관 계단을 올라 현관 도착', 'linear'],
+
+          // 동측 보도블록 인도 · 경비실 오르막 · 중정 · 체육관 · 고교 급식실
+          ['east_walk_s', 'east_walk_m', '운동장 동측 보도블록 인도를 따라 북쪽으로 직진', 'linear'],
+          ['east_walk_m', 'east_walk_n', '동측 보도블록 인도 북단(분리수거장·스탠드 갈림길)까지 직진', 'linear'],
+          ['east_walk_n', 'recycle_junc', '오른쪽 동측 차도를 건너 분리수거장 진입로로 이동', 'linear'],
+          ['recycle_junc', 'recycle', '체육관 옹벽 아래 분리수거장 도착', 'linear'],
+          ['east_walk_n', 'east_slope_mid', '경비실 옆 완만한 동측 오르막 인도를 따라 상승', 'eastRoad'],
+          ['east_slope_mid', 'court_entry', '경비실을 지나 평탄한 [학교·중정 입구] 도착', 'eastRoad'],
+
+          ['court_entry', 'court_e', '학교·중정 입구로 들어가 분수대 옆 적벽돌 보행로 이동', 'linear'],
+          ['court_e', 'court_center', '중정 정원 잔디 화단 앞 보행로를 따라 아치 연결복도까지 직진', 'linear'],
+          ['court_center', 'court_arch', '아치 연결복도 아래를 통과해 제2관(특별실) 현관 방면 이동', 'linear'],
+          ['court_arch', 'b2_ent', '화강암 계단을 올라 제2관(특별실) 중앙 현관 도착', 'linear'],
+          ['court_center', 'court_w', '중정 정원 서측(목조 정자 옆)을 지나 제3관 필로티 방면 이동', 'linear'],
+          ['court_w', 'piloti', '제3관 북측 개방 필로티 통로 통과', 'linear'],
+          ['piloti', 'back_yard', '필로티를 빠져나가 제2관 뒤편 통로로 이동', 'linear'],
+          ['back_yard', 'nw_ramp_bot', '서측 뒤편 도로를 따라 북서측 경사로 아래까지 이동', 'linear'],
+          ['nw_ramp_bot', 'nw_ramp_top', '북서측 넓은 아스팔트 경사로를 올라 상부 마당 진입', 'nwRamp'],
+          ['nw_ramp_top', 'elec_shed', '상부 마당 파란 지붕 전기시설·창고 앞 도착', 'linear'],
+          ['elec_shed', 'hs_west', '상부 마당 동쪽 고교 급식실 서측 정면 도착', 'linear'],
+
+          ['court_entry', 'hill_start', '중정 입구에서 북쪽 체육관 언덕길 인도로 진입', 'linear'],
+          ['hill_start', 'hill_gym_junc', '웨이브 난간이 있는 동측 언덕길 보도를 따라 체육관 대지까지 상승', 'eastRoad'],
+          ['hill_gym_junc', 'gym_gate', '오른쪽 체육관 상단 진입로로 들어가 서측 마당 진입', 'linear'],
+          ['gym_gate', 'gym_ent', '체육관 서측 아스팔트 마당을 따라 남쪽 체육관·급식실 입구 도착', 'linear'],
+          ['hill_gym_junc', 'hill_hs_top', '동측 언덕길 보도를 따라 북쪽 광폭 계단 위까지 추가 상승', 'eastRoad'],
+          ['hill_hs_top', 'hs_stair_bot', '왼쪽 10단 콘크리트 광폭 계단을 내려가 주황 벽돌 광장 진입', 'linear'],
+          ['hs_stair_bot', 'hs_plaza_arch', '주황 보도블록 광장의 곡면 아치 캐노피 아래 통과', 'linear'],
+          ['hs_plaza_arch', 'hs_ent', '주황 벽돌 광장을 따라 북쪽 고교 급식실(1F)·다목적실(2F) 정면 도착', 'linear']
+        ];
+
+        const ADJ = {};
+        Object.keys(NODES).forEach((k) => { ADJ[k] = []; });
+        EDGES.forEach(([u, v, hintUV, slopeType]) => {
+          const nu = NODES[u], nv = NODES[v];
+          const dist = Math.hypot(nv.x - nu.x, nv.y - nu.y, nv.z - nu.z);
+          ADJ[u].push({ to: v, dist, hint: hintUV, slopeType: slopeType || 'linear' });
+          ADJ[v].push({ to: u, dist, hint: `${NODES[u].label} 방향으로 이동`, slopeType: slopeType || 'linear' });
+        });
+
+        const DEST_ZONES = [
+          { id: 'main_ent',     short: '🏫 본관',     name: '본관 중앙 현관',         tip: '행정실(1F) · 교장실(2F) · 1학년 교실(3~4F)' },
+          { id: 'b2_ent',       short: '📘 제2관',    name: '제2관(특별실) 현관',     tip: '제1교무실·도서실·과학실(1F) · 3학년(2F) · 2학년(3F)' },
+          { id: 'b3_ent',       short: '🧱 제3관',    name: '제3관 입구',             tip: '기술가정실(1F) · 보건실·제2교무실(2F) · 음악실(3F)' },
+          { id: 'gym_ent',      short: '🏟️ 체육관',  name: '체육관 · 급식실 입구',   tip: '1층 중학교 급식실 · 2층 실내 체육관' },
+          { id: 'hs_ent',       short: '🍽️ 고교급식', name: '고교 급식실 · 다목적실', tip: '1층 고등학교 급식실 · 2층 다목적실' },
+          { id: 'court_center', short: '🌿 중정정원', name: '중정 정원 · 연결복도',   tip: '본관과 제2관 사이 휴게 정원 · 분수대 · 정자' },
+          { id: 'field_center', short: '⚽ 운동장',   name: '운동장 · 축구장',        tip: '인조잔디 축구장 · 4레인 육상 트랙' },
+          { id: 'bball',        short: '🏀 농구장',   name: '농구장 (2.5코트)',       tip: '운동장 북측 스탠드 앞 우레탄 농구장' },
+          { id: 'parking',      short: '🅿️ 신설주차', name: '신설 주차장',            tip: '좌측 경사 진입로 중간 서측 2열 주차장' },
+          { id: 'back_yard',    short: '🚘 교사주차', name: '교사용 주차장 (제2관 뒤편)', tip: '제2관 뒷동 뒤편 교직원 전용 야외 주차 구역' },
+          { id: 'recycle',      short: '♻️ 분리수거', name: '분리수거장',             tip: '동측 차도 체육관 옹벽 아래 분리수거장' },
+          { id: 'gate_keeper',  short: '🏠 지킴이실', name: '학교지킴이실 · 정자',    tip: '정문 좌측 방문객 안내 및 휴게 정자' },
+          { id: 'bus',          short: '🚌 정류장',   name: '송악중학교 버스정류장',  tip: '정문 동측 송악로 앞 스마트 버스정류장' }
+        ];
+
+        function detectZoneFromPoint(pt) {
+          const { x, z } = pt;
+          if (x >= -15.8 && x <= 8.6 && z >= -12.0 && z <= -3.0) return DEST_ZONES[0];
+          if (x >= -15.8 && x <= 9.0 && z >= -31.8 && z <= -20.8) return DEST_ZONES[1];
+          if (x >= -22.8 && x <= -15.4 && z >= -21.0 && z <= -3.2) return DEST_ZONES[2];
+          if (x >= 18.0 && x <= 36.0 && z >= -27.0 && z <= 0.8) return DEST_ZONES[3];
+          if (x >= -7.8 && x <= 11.8 && z >= -47.5 && z <= -31.5) return DEST_ZONES[4];
+          if (x >= -15.4 && x <= 12.2 && z >= -20.8 && z <= -12.0) return DEST_ZONES[5];
+          if (x >= -15.4 && x <= 11.2 && z >= 11.4 && z <= 26.8) return DEST_ZONES[6];
+          if (x >= -15.4 && x <= 11.2 && z >= 4.2 && z <= 11.4) return DEST_ZONES[7];
+          if (x >= -38.5 && x <= -22.4 && z >= 2.8 && z <= 20.5) return DEST_ZONES[8];
+          if (x >= 17.5 && x <= 30.0 && z >= 0.8 && z <= 6.8) return DEST_ZONES[9];
+          if (x >= -17.0 && x <= -10.5 && z >= 26.0 && z <= 34.0) return DEST_ZONES[10];
+          if (x >= 1.5 && x <= 8.5 && z >= 33.2 && z <= 38.0) return DEST_ZONES[11];
+          let best = DEST_ZONES[0], bestD = Infinity;
+          DEST_ZONES.forEach((dz) => {
+            const n = NODES[dz.id];
+            const d = Math.hypot(x - n.x, z - n.z);
+            if (d < bestD) { bestD = d; best = dz; }
+          });
+          return best;
+        }
+
+        function findSidewalkPath(startId, endId) {
+          if (!NODES[startId] || !NODES[endId]) return null;
+          if (startId === endId) return { nodeIds: [startId], edges: [], rawDist: 0 };
+          const cost = {}, prev = {}, prevEdge = {}, visited = new Set();
+          Object.keys(NODES).forEach((k) => { cost[k] = Infinity; });
+          cost[startId] = 0;
+
+          while (true) {
+            let cur = null, best = Infinity;
+            Object.keys(NODES).forEach((k) => {
+              if (!visited.has(k) && cost[k] < best) { best = cost[k]; cur = k; }
+            });
+            if (!cur || cur === endId) break;
+            visited.add(cur);
+            (ADJ[cur] || []).forEach((e) => {
+              const nc = cost[cur] + e.dist;
+              if (nc < cost[e.to]) {
+                cost[e.to] = nc;
+                prev[e.to] = cur;
+                prevEdge[e.to] = e;
+              }
+            });
+          }
+          if (!isFinite(cost[endId])) return null;
+          const nodeIds = [];
+          const edges = [];
+          let rawDist = 0;
+          let c = endId;
+          while (c) {
+            nodeIds.unshift(c);
+            if (prevEdge[c]) {
+              edges.unshift({ from: prev[c], to: c, ...prevEdge[c] });
+              rawDist += prevEdge[c].dist;
+            }
+            c = prev[c];
+          }
+          return { nodeIds, edges, rawDist };
+        }
+
+        function sampleEdgePoints(uNode, vNode, slopeType) {
+          const d = Math.hypot(vNode.x - uNode.x, vNode.z - uNode.z);
+          const segs = Math.max(4, Math.ceil(d / 1.2));
+          const pts = [];
+          for (let i = 0; i <= segs; i++) {
+            const t = i / segs;
+            const x = uNode.x + (vNode.x - uNode.x) * t;
+            const z = uNode.z + (vNode.z - uNode.z) * t;
+            let y = uNode.y + (vNode.y - uNode.y) * t;
+            if (slopeType === 'westRoad') y = getWestRoadY(z) + 0.09;
+            else if (slopeType === 'eastRoad') y = getEastRoadY(z) + 0.14;
+            else if (slopeType === 'nwRamp') {
+              const s = t * t * (3 - 2 * t);
+              y = uNode.y + (vNode.y - uNode.y) * s;
+            }
+            pts.push(new THREE.Vector3(x, y, z));
+          }
+          return pts;
+        }
+
+        function pathToPoints(pathRes) {
+          const pts = [];
+          if (!pathRes) return pts;
+          if (pathRes.edges.length === 0) {
+            const n = NODES[pathRes.nodeIds[0]];
+            return [new THREE.Vector3(n.x, n.y, n.z)];
+          }
+          pathRes.edges.forEach((edge, eIdx) => {
+            const ep = sampleEdgePoints(NODES[edge.from], NODES[edge.to], edge.slopeType);
+            ep.forEach((p, pIdx) => {
+              if (eIdx > 0 && pIdx === 0) return;
+              pts.push(p);
+            });
+          });
+          return pts;
+        }
+
+        const wfGroup = new THREE.Group();
+        scene.add(wfGroup);
+        const pathVisualGroup = new THREE.Group();
+        wfGroup.add(pathVisualGroup);
+
+        const startBeacon = new THREE.Group();
+        const startRingInner = new THREE.Mesh(
+          new THREE.RingGeometry(0.45, 0.78, 24),
+          new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+        );
+        startRingInner.rotation.x = -Math.PI * 0.5;
+        startRingInner.position.y = 0.12;
+        const startTag = createLabelSprite('📍 출발 (현위치)', '#047857', '#ffffff', 2.6, 0.58, false);
+        startTag.position.set(0, 2.05, 0);
+        startBeacon.add(startRingInner, startTag);
+        startBeacon.visible = false;
+        wfGroup.add(startBeacon);
+
+        const destBeacon = new THREE.Group();
+        const pinMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.7, roughness: 0.3 });
+        const pinCone = new THREE.Mesh(new THREE.ConeGeometry(0.50, 1.05, 16), pinMat);
+        pinCone.rotation.x = Math.PI;
+        pinCone.position.y = 0.78;
+        const pinRing1 = new THREE.Mesh(
+          new THREE.RingGeometry(0.58, 0.92, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+        );
+        pinRing1.rotation.x = -Math.PI * 0.5;
+        pinRing1.position.y = 0.12;
+        const pinRing2 = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.18, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+        );
+        pinRing2.rotation.x = -Math.PI * 0.5;
+        pinRing2.position.y = 0.11;
+        const destTag = createLabelSprite('🚩 도착 목적지', '#be123c', '#ffffff', 3.2, 0.66, false);
+        destTag.position.set(0, 2.55, 0);
+        destBeacon.add(pinCone, pinRing1, pinRing2, destTag);
+        destBeacon.visible = false;
+        wfGroup.add(destBeacon);
+
+        const state = {
+          panelOpen: false,
+          mapPickActive: false,
+          lastDest: null,
+          animatedRibbons: [],
+          animT: 0,
+          boundsCenter: new THREE.Vector3(),
+          boundsRadius: 34
+        };
+
+        function clearPathVisuals() {
+          while (pathVisualGroup.children.length > 0) {
+            const ch = pathVisualGroup.children[0];
+            pathVisualGroup.remove(ch);
+            ch.traverse((o) => {
+              if (o.geometry) o.geometry.dispose();
+              if (o.material) {
+                if (o.material.map) o.material.map.dispose();
+                o.material.dispose();
+              }
+            });
+          }
+          state.animatedRibbons = [];
+          startBeacon.visible = false;
+          destBeacon.visible = false;
+        }
+
+        function formatDistMeta(rawDist) {
+          const m = Math.max(8, Math.round(rawDist * 2.1));
+          const sec = Math.max(10, Math.round(m / 1.15));
+          const tStr = sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec}초`;
+          return { m, tStr };
+        }
+
+        function renderStepsList(routeObj) {
+          const listEl = document.getElementById('wf-steps-list');
+          if (!listEl || !routeObj) return;
+          listEl.innerHTML = '';
+
+          const d = state.lastDest;
+          if (routeObj.edges.length === 0) {
+            const div = document.createElement('div');
+            div.className = 'px-2.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-900';
+            div.textContent = `📍 이미 [${d.name}] 위치에 있습니다!`;
+            listEl.appendChild(div);
+            return;
+          }
+
+          routeObj.edges.forEach((edge, idx) => {
+            const row = document.createElement('div');
+            row.className = 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/80 text-[11px] font-bold text-slate-800 flex items-start gap-1.5 leading-snug';
+            row.innerHTML = `<span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9.5px] font-black flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span><span class="flex-1">${edge.hint}</span>`;
+            listEl.appendChild(row);
+          });
+
+          const endRow = document.createElement('div');
+          endRow.className = 'px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-[11px] font-extrabold text-rose-900 flex items-start gap-1.5';
+          const endMsg = d.targetRoom
+            ? `🚩 [${d.targetRoom.building}] 현관 도착 → ${d.targetRoom.floor}층 [${d.targetRoom.name}]`
+            : `🚩 [${d.name}] 도착!${d.tip ? ' (' + d.tip + ')' : ''}`;
+          endRow.textContent = endMsg;
+          listEl.appendChild(endRow);
+        }
+
+        function frameFullRouteCamera() {
+          camState.desiredTarget.copy(state.boundsCenter);
+          camState.desiredSpherical.set(
+            Math.max(26, Math.min(72, state.boundsRadius * 1.65)),
+            0.78,
+            0.08
+          );
+        }
+
+        function rebuildActiveRoutes(moveCam = true) {
+          if (!state.lastDest) return;
+          const { id: destNodeId, name: destDisplayName, targetRoom } = state.lastDest;
+          const startSel = document.getElementById('wf-start-select');
+          const startId = startSel ? startSel.value : 'gate';
+
+          if (promoCtrl && promoCtrl.isActive()) promoCtrl.stop(true);
+          if (driveThruCtrl && driveThruCtrl.isRunning()) driveThruCtrl.stop(true);
+          if (currentFloor !== 0) setFloorView(0, true);
+
+          clearPathVisuals();
+
+          const swRes = findSidewalkPath(startId, destNodeId);
+          if (!swRes) {
+            showToast('경로를 찾을 수 없습니다.');
+            return;
+          }
+
+          const pts = pathToPoints(swRes);
+          if (pts.length >= 2) {
+            const built = buildEvacuationArrowRibbon(pts, {
+              width: 1.08,
+              yLift: 0.16,
+              laneBg: 'rgba(6, 95, 70, 0.78)',
+              borderCol: '#6ee7b7',
+              arrowCol: '#ffffff',
+              chevHex: 0x34d399,
+              chevSpacing: 3.4
+            });
+            pathVisualGroup.add(built.group);
+            state.animatedRibbons.push({ ...built, baseHex: 0x10b981, peakHex: 0xecfdf5, speed: 1.55 });
+          }
+
+          const sNode = NODES[startId];
+          const eNode = NODES[destNodeId];
+          startBeacon.position.set(sNode.x, sNode.y, sNode.z);
+          updateLabelSpriteTexture(startTag, `📍 출발: ${sNode.label.split(' ')[0]}`, '#047857', '#ffffff');
+          startBeacon.visible = true;
+
+          destBeacon.position.set(eNode.x, eNode.y, eNode.z);
+          updateLabelSpriteTexture(destTag, `🚩 도착: ${destDisplayName}`, '#be123c', '#ffffff');
+          destBeacon.visible = true;
+
+          if (pts.length > 0) {
+            const box = new THREE.Box3();
+            pts.forEach((p) => box.expandByPoint(p));
+            box.getCenter(state.boundsCenter);
+            const sz = new THREE.Vector3();
+            box.getSize(sz);
+            state.boundsRadius = Math.max(16, Math.hypot(sz.x, sz.z) * 0.68);
+          } else {
+            state.boundsCenter.set(eNode.x, eNode.y + 1.0, eNode.z);
+            state.boundsRadius = 22;
+          }
+
+          state.panelOpen = true;
+          setMapPickActive(false);
+          document.getElementById('wayfinding-panel').classList.remove('hidden');
+          document.getElementById('btn-wayfinding').classList.add('active-nav');
+          document.getElementById('wf-active-box').classList.remove('hidden');
+
+          const startName = sNode.label.split(' ')[0];
+          const routeTitle = targetRoom
+            ? `${startName} → ${targetRoom.building} ${targetRoom.floor}층 ${targetRoom.name}`
+            : `${startName} → ${destDisplayName}`;
+          document.getElementById('wf-route-title').textContent = routeTitle;
+
+          const swInfo = formatDistMeta(swRes.rawDist);
+          document.getElementById('wf-route-meta').textContent = `🟢 안전 인도 경로 약 ${swInfo.m}m · 도보 약 ${swInfo.tStr}`;
+          renderStepsList(swRes);
+
+          const openFloorBtn = document.getElementById('btn-wf-open-floor');
+          if (openFloorBtn) {
+            if (targetRoom) {
+              openFloorBtn.textContent = `🏢 [${targetRoom.building} ${targetRoom.floor}층 · ${targetRoom.name}] 단면 바로 보기`;
+              openFloorBtn.classList.remove('hidden');
+            } else {
+              openFloorBtn.classList.add('hidden');
+            }
+          }
+
+          if (moveCam) frameFullRouteCamera();
+          showToast(`🧭 [${destDisplayName}] 안전 인도 화살표 경로가 표시되었습니다!`);
+        }
+
+        function startRoute(destNodeId, destDisplayName, destTip = '', targetRoom = null) {
+          state.lastDest = { id: destNodeId, name: destDisplayName, tip: destTip, targetRoom };
+          rebuildActiveRoutes(true);
+        }
+
+        function setMapPickActive(active) {
+          state.mapPickActive = Boolean(active);
+          const banner = document.getElementById('wf-pick-banner');
+          const btn = document.getElementById('btn-wf-map-pick');
+          if (banner) banner.classList.toggle('hidden', !state.mapPickActive);
+          if (btn) {
+            btn.className = state.mapPickActive
+              ? 'px-2.5 py-1.5 rounded-xl bg-teal-700 text-white border border-teal-800 text-[11px] font-extrabold whitespace-nowrap transition shadow'
+              : 'px-2.5 py-1.5 rounded-xl bg-teal-100 hover:bg-teal-200 border border-teal-300 text-teal-900 text-[11px] font-extrabold whitespace-nowrap transition';
+          }
+          if (renderer && renderer.domElement && !pickCallback) {
+            renderer.domElement.style.cursor = state.mapPickActive ? 'pointer' : '';
+          }
+        }
+
+        function stopAll(silent = false) {
+          state.panelOpen = false;
+          state.lastDest = null;
+          setMapPickActive(false);
+          clearPathVisuals();
+          document.getElementById('wayfinding-panel').classList.add('hidden');
+          document.getElementById('btn-wayfinding').classList.remove('active-nav');
+          if (!silent) showToast('화살표 길안내를 종료했습니다');
+        }
+
+        const _cBase = new THREE.Color();
+        const _cPeak = new THREE.Color();
+
+        function update(dt) {
+          if (state.animatedRibbons.length === 0 && !destBeacon.visible) return;
+          state.animT += dt;
+          const t = state.animT;
+
+          for (let r = 0; r < state.animatedRibbons.length; r++) {
+            const rb = state.animatedRibbons[r];
+            if (rb.tex) rb.tex.offset.y = (rb.tex.offset.y - dt * rb.speed) % 1;
+            _cBase.setHex(rb.baseHex);
+            _cPeak.setHex(rb.peakHex);
+            for (let i = 0; i < rb.chevrons.length; i++) {
+              const ch = rb.chevrons[i];
+              const wave = 0.5 + 0.5 * Math.sin(t * 6.5 - ch.idx * 0.72);
+              ch.mat.color.copy(_cBase).lerp(_cPeak, wave * 0.85);
+              ch.mat.opacity = 0.55 + wave * 0.45;
+              const sc = 0.88 + wave * 0.28;
+              ch.mesh.scale.set(sc, 1, sc);
+            }
+          }
+
+          if (startBeacon.visible) startRingInner.scale.setScalar(1.0 + Math.sin(t * 4.0) * 0.14);
+          if (destBeacon.visible) {
+            pinCone.position.y = 0.78 + Math.abs(Math.sin(t * 4.2)) * 0.45;
+            pinRing1.scale.setScalar(1.0 + Math.sin(t * 3.8) * 0.14);
+            const p2 = (t * 0.85) % 1;
+            pinRing2.scale.setScalar(0.85 + p2 * 0.75);
+            pinRing2.material.opacity = (1 - p2) * 0.7;
+          }
+        }
+
+        const destGrid = document.getElementById('wf-dest-grid');
+        if (destGrid) {
+          destGrid.innerHTML = '';
+          DEST_ZONES.forEach((dz) => {
+            const b = document.createElement('button');
+            b.className = 'px-2 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-400 text-[11px] font-extrabold text-slate-800 truncate transition';
+            b.textContent = dz.short;
+            b.title = dz.name + ' · ' + dz.tip;
+            b.addEventListener('click', () => startRoute(dz.id, dz.name, dz.tip, null));
+            destGrid.appendChild(b);
+          });
+        }
+
+        document.getElementById('btn-wayfinding').addEventListener('click', () => {
+          const panel = document.getElementById('wayfinding-panel');
+          const willOpen = panel.classList.contains('hidden');
+          if (willOpen) {
+            if (promoCtrl && promoCtrl.isActive()) promoCtrl.stop(true);
+            if (driveThruCtrl) driveThruCtrl.stop(true);
+            state.panelOpen = true;
+            panel.classList.remove('hidden');
+            document.getElementById('btn-wayfinding').classList.add('active-nav');
+            setMapPickActive(true);
+            showToast('🧭 3D 지도에서 구역을 클릭하거나 목적지를 선택하세요!');
+          } else {
+            stopAll(false);
+          }
+        });
+        document.getElementById('btn-wf-close').addEventListener('click', () => stopAll(false));
+        document.getElementById('btn-wf-map-pick').addEventListener('click', () => {
+          setMapPickActive(!state.mapPickActive);
+          if (state.mapPickActive) showToast('📍 3D 지도에서 가고 싶은 구역을 클릭하세요!');
+        });
+        document.getElementById('btn-wf-pick-cancel').addEventListener('click', () => setMapPickActive(false));
+        document.getElementById('btn-wf-open-rooms').addEventListener('click', () => {
+          renderDirectory(document.getElementById('dir-search').value);
+          document.getElementById('directory-modal').classList.remove('hidden');
+          showToast('교실 오른쪽 [🧭] 버튼을 누르면 화살표 길안내가 열립니다!');
+        });
+        document.getElementById('wf-start-select').addEventListener('change', () => {
+          if (state.lastDest) rebuildActiveRoutes(true);
+        });
+        document.getElementById('btn-wf-overview').addEventListener('click', () => frameFullRouteCamera());
+        document.getElementById('btn-wf-open-floor').addEventListener('click', () => {
+          if (!state.lastDest || !state.lastDest.targetRoom) return;
+          const rm = state.lastDest.targetRoom;
+          currentBuilding = rm.bKey;
+          setFloorView(rm.floor, true);
+          camState.desiredTarget.set(rm.x, rm.y, rm.z);
+          camState.desiredSpherical.set(17, 0.56, rm.bKey === 'b3' ? 0.34 : 0.04);
+          showToast(`🏢 ${rm.building} ${rm.floor}층 [${rm.name}] 단면으로 이동했습니다!`);
+        });
+
+        return {
+          update,
+          stop: stopAll,
+          isOpen: () => state.panelOpen,
+          isMapPickActive: () => state.mapPickActive,
+          handleMapPointClick(pt) {
+            const dz = detectZoneFromPoint(pt);
+            if (dz) startRoute(dz.id, dz.name, dz.tip, null);
+          },
+          startToZone(zoneId) {
+            const dz = DEST_ZONES.find((z) => z.id === zoneId) || DEST_ZONES[0];
+            startRoute(dz.id, dz.name, dz.tip, null);
+          },
+          startToRoom(rm) {
+            const bldgEntranceMap = { main: 'main_ent', b2: 'b2_ent', b3: 'b3_ent', gym: 'gym_ent', hs: 'hs_ent' };
+            const entId = bldgEntranceMap[rm.bKey] || 'main_ent';
+            startRoute(entId, `${rm.building} ${rm.floor}층 ${rm.name}`, '', rm);
+          }
+        };
+      }
+
+      // (E) 드라이브스루 2대 연속 학생 하차 시뮬레이션 (기지시 방면 우선 4코스 · 1호차 꺾는 구간 + 2호차 직선 구간)
+      function initDriveThruSimulation() {
+        const simGroup = new THREE.Group();
+        scene.add(simGroup);
+        const guideLineGroup = new THREE.Group();
+        simGroup.add(guideLineGroup);
+
+        const car1 = createDriveThruCar({
+          bodyColor: 0xf8fafc,
+          accentColor: 0x334155,
+          tagBg: '#db2777',
+          label: '🚗 1호차 · 꺾는구간 하차'
+        });
+        car1.root.visible = false;
+        simGroup.add(car1.root);
+
+        const car2 = createDriveThruCar({
+          bodyColor: 0xdbeafe,
+          accentColor: 0x1e3a8a,
+          tagBg: '#0284c7',
+          label: '🚙 2호차 · 직선구간 하차'
+        });
+        car2.root.visible = false;
+        simGroup.add(car2.root);
+
+        const student1 = createVirtualStudentCharacter({
+          blazerColor: 0x1e3a5f,
+          bagColor: 0xec4899,
+          ringColor: 0xf43f5e,
+          tagBg: '#be185d',
+          label: '🎒 1호차 학생 하차',
+          scale: 0.96
+        });
+        student1.root.visible = false;
+        simGroup.add(student1.root);
+
+        const student2 = createVirtualStudentCharacter({
+          blazerColor: 0x1e3a5f,
+          bagColor: 0x0ea5e9,
+          ringColor: 0x0284c7,
+          tagBg: '#0369a1',
+          label: '🎒 2호차 학생 하차',
+          scale: 0.96
+        });
+        student2.root.visible = false;
+        simGroup.add(student2.root);
+
+        const rampCore = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(17.2, getSongakRoY(17.2) + 0.06, 36.85),
+          new THREE.Vector3(13.8, FIELD_Y - 1.25, 35.35),
+          new THREE.Vector3(10.2, FIELD_Y - 0.58, 34.65),
+          new THREE.Vector3(7.2,  FIELD_Y - 0.12, 33.65),
+          new THREE.Vector3(5.6,  FIELD_Y + 0.085, 31.35)
+        ]);
+        const rampSamples = [];
+        for (let i = 0; i <= 10; i++) rampSamples.push(rampCore.getPoint(i / 10));
+
+        const straightTail = [
+          new THREE.Vector3(3.6,  FIELD_Y + 0.11, 30.80),
+          new THREE.Vector3(1.0,  FIELD_Y + 0.11, 30.58),
+          new THREE.Vector3(-1.4, FIELD_Y + 0.11, 30.55)
+        ];
+        const cornerTail = [
+          new THREE.Vector3(-4.4,  FIELD_Y + 0.11, 30.65),
+          new THREE.Vector3(-6.3,  FIELD_Y + 0.11, 31.05),
+          new THREE.Vector3(-7.50, FIELD_Y + 0.11, 31.85),
+          new THREE.Vector3(-7.55, FIELD_Y + 0.11, 32.45)
+        ];
+
+        const gjApproachPts = [
+          new THREE.Vector3(-31.0, getSongakRoY(-31.0) + 0.07, 42.35),
+          new THREE.Vector3(-18.0, getSongakRoY(-18.0) + 0.07, 42.35),
+          new THREE.Vector3(-4.0,  getSongakRoY(-4.0)  + 0.07, 42.20),
+          new THREE.Vector3(5.8,   getSongakRoY(5.8)   + 0.07, 41.78),
+          new THREE.Vector3(11.5,  getSongakRoY(11.5)  + 0.08, 41.40),
+          new THREE.Vector3(14.3,  getSongakRoY(14.3)  + 0.08, 40.20),
+          new THREE.Vector3(16.2,  getSongakRoY(16.2)  + 0.07, 38.40)
+        ];
+        const jhApproachPts = [
+          new THREE.Vector3(34.0, getSongakRoY(34.0) + 0.07, 38.35),
+          new THREE.Vector3(26.0, getSongakRoY(26.0) + 0.07, 38.10),
+          new THREE.Vector3(20.2, getSongakRoY(20.2) + 0.07, 37.55)
+        ];
+
+        const exitToGJTail = [
+          new THREE.Vector3(-7.55, FIELD_Y + 0.11, 35.10),
+          new THREE.Vector3(-7.75, FIELD_Y + 0.08, 37.35),
+          new THREE.Vector3(-10.5, getSongakRoY(-10.5) + 0.07, 38.65),
+          new THREE.Vector3(-20.0, getSongakRoY(-20.0) + 0.07, 38.65),
+          new THREE.Vector3(-35.0, getSongakRoY(-35.0) + 0.07, 38.65)
+        ];
+        const exitToJHTail = [
+          new THREE.Vector3(-7.55, FIELD_Y + 0.11, 35.10),
+          new THREE.Vector3(-7.20, FIELD_Y + 0.08, 37.90),
+          new THREE.Vector3(-5.60, getSongakRoY(-5.6) + 0.07, 40.50),
+          new THREE.Vector3(-2.00, getSongakRoY(-2.0) + 0.07, 42.20),
+          new THREE.Vector3(9.00,  getSongakRoY(9.0)  + 0.07, 42.35),
+          new THREE.Vector3(21.0,  getSongakRoY(21.0) + 0.07, 42.35),
+          new THREE.Vector3(35.0,  getSongakRoY(35.0) + 0.07, 42.35)
+        ];
+
+        const entry1GJ = new THREE.CatmullRomCurve3([...gjApproachPts, ...rampSamples, ...straightTail, ...cornerTail], false, 'catmullrom', 0.20);
+        const entry2GJ = new THREE.CatmullRomCurve3([...gjApproachPts, ...rampSamples, ...straightTail], false, 'catmullrom', 0.20);
+        const entry1JH = new THREE.CatmullRomCurve3([...jhApproachPts, ...rampSamples, ...straightTail, ...cornerTail], false, 'catmullrom', 0.20);
+        const entry2JH = new THREE.CatmullRomCurve3([...jhApproachPts, ...rampSamples, ...straightTail], false, 'catmullrom', 0.20);
+
+        const exit1GJ = new THREE.CatmullRomCurve3([new THREE.Vector3(-7.55, FIELD_Y + 0.11, 32.45), ...exitToGJTail], false, 'catmullrom', 0.20);
+        const exit2GJ = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.4, FIELD_Y + 0.11, 30.55), ...cornerTail, ...exitToGJTail], false, 'catmullrom', 0.20);
+        const exit1JH = new THREE.CatmullRomCurve3([new THREE.Vector3(-7.55, FIELD_Y + 0.11, 32.45), ...exitToJHTail], false, 'catmullrom', 0.20);
+        const exit2JH = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.4, FIELD_Y + 0.11, 30.55), ...cornerTail, ...exitToJHTail], false, 'catmullrom', 0.20);
+
+        const student1Curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-8.75,  FIELD_Y + 0.11, 32.35),
+          new THREE.Vector3(-9.95,  FIELD_Y + 0.11, 32.10),
+          new THREE.Vector3(-10.15, FIELD_Y + 0.11, 30.15),
+          new THREE.Vector3(-11.20, FIELD_Y + 0.12, 28.40),
+          new THREE.Vector3(-11.40, FIELD_Y + 0.12, 26.80),
+          new THREE.Vector3(-14.20, FIELD_Y + 0.12, 22.40)
+        ], false, 'catmullrom', 0.2);
+
+        const student2Curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-1.40,  FIELD_Y + 0.11, 29.50),
+          new THREE.Vector3(-1.60,  FIELD_Y + 0.11, 28.65),
+          new THREE.Vector3(-5.80,  FIELD_Y + 0.11, 28.55),
+          new THREE.Vector3(-10.10, FIELD_Y + 0.11, 28.80),
+          new THREE.Vector3(-11.35, FIELD_Y + 0.12, 27.10),
+          new THREE.Vector3(-13.80, FIELD_Y + 0.12, 21.80)
+        ], false, 'catmullrom', 0.2);
+
+        const COURSE_ORDER = ['gj_to_gj', 'gj_to_jh', 'jh_to_gj', 'jh_to_jh'];
+        const COURSES = {
+          gj_to_gj: {
+            title: '① 기지시 → 기지시 (회차)',
+            subtitle: '기지시 방면 좌회전 진입 → 2대 연속 하차 → 기지시 방면 우회전 회차',
+            entry1: entry1GJ, entry2: entry2GJ,
+            exit1: exit1GJ,   exit2: exit2GJ,
+            tIn1: 11.4, tDrop1: 5.4, tExit1: 7.0, cw1U: 0.08,
+            t2Delay: 2.8, tIn2: 9.4, tDrop2: 6.6, tExit2: 8.4, cw2U: 0.24,
+            entryTurn: 'left', exitTurn: 'right',
+            camTarget: [-2.0, FIELD_Y + 1.0, 34.5], camRadius: 43,
+            stepLabels: [
+              '① 기지시 방면 좌회전 유도선 따라 1·2호차 연속 진입',
+              '② 1호차 꺾는 구간(세로) · 2호차 직선 구간(가로) 동시 안전 하차',
+              '③ 두 학생 안전 인도 이동 확인 후 1호차부터 순차 출발',
+              '④ 정문 횡단보도 정지 후 우회전 → 기지시 방면 연속 회차'
+            ],
+            guides: [
+              '송악로(기지시 방면)에서 1·2호차가 연달아 접근해 분홍 좌회전 유도선을 따라 드라이브스루 오르막으로 진입합니다.',
+              '1호차는 앞쪽 꺾는 구간(세로 파란 구역), 2호차는 뒤쪽 직선 구간(가로 파란 구역)에 나란히 정차해 두 학생이 안전하게 하차합니다.',
+              '하차한 두 학생이 인도로 안전하게 이동한 것을 확인한 뒤, 선두 1호차에 이어 2호차가 차례대로 정문 출구로 이동합니다.',
+              '정문 횡단보도에서 보행자를 확인하며 일시정지한 뒤, 두 차량 모두 우회전하여 기지시 방면으로 회차합니다.'
+            ]
+          },
+          gj_to_jh: {
+            title: '② 기지시 → 중흥리',
+            subtitle: '기지시 방면 좌회전 진입 → 2대 연속 하차 → 중흥리 방면 좌회전 진출',
+            entry1: entry1GJ, entry2: entry2GJ,
+            exit1: exit1JH,   exit2: exit2JH,
+            tIn1: 11.4, tDrop1: 5.4, tExit1: 8.4, cw1U: 0.05,
+            t2Delay: 2.8, tIn2: 9.4, tDrop2: 6.6, tExit2: 10.0, cw2U: 0.17,
+            entryTurn: 'left', exitTurn: 'left',
+            camTarget: [0.0, FIELD_Y + 1.0, 35.0], camRadius: 46,
+            stepLabels: [
+              '① 기지시 방면 좌회전 유도선 따라 1·2호차 연속 진입',
+              '② 1호차 꺾는 구간(세로) · 2호차 직선 구간(가로) 동시 안전 하차',
+              '③ 두 학생 안전 인도 이동 확인 후 1호차부터 순차 출발',
+              '④ 정문 횡단보도 정지 후 좌회전 → 중흥리 방면 연속 진출'
+            ],
+            guides: [
+              '송악로(기지시 방면)에서 1·2호차가 연달아 접근해 분홍 좌회전 유도선을 따라 드라이브스루로 진입합니다.',
+              '1호차는 앞쪽 꺾는 구간(세로 파란 구역), 2호차는 뒤쪽 직선 구간(가로 파란 구역)에 정차해 학생을 안전하게 하차시킵니다.',
+              '두 학생이 안전 통로로 이동한 것을 확인한 뒤, 1호차부터 차례대로 정문 출구로 서행 출발합니다.',
+              '정문 횡단보도에서 양방향 차량을 확인하며 일시정지한 뒤, 좌회전하여 중흥리 방면으로 계속 진행합니다.'
+            ]
+          },
+          jh_to_gj: {
+            title: '③ 중흥리 → 기지시',
+            subtitle: '중흥리 방면 우회전 진입 → 2대 연속 하차 → 기지시 방면 우회전 진출',
+            entry1: entry1JH, entry2: entry2JH,
+            exit1: exit1GJ,   exit2: exit2GJ,
+            tIn1: 8.8, tDrop1: 5.4, tExit1: 7.0, cw1U: 0.08,
+            t2Delay: 2.6, tIn2: 7.0, tDrop2: 6.6, tExit2: 8.4, cw2U: 0.24,
+            entryTurn: 'right', exitTurn: 'right',
+            camTarget: [1.5, FIELD_Y + 1.0, 33.8], camRadius: 40,
+            stepLabels: [
+              '① 중흥리 방면 우회전 → 1·2호차 드라이브스루 연속 진입',
+              '② 1호차 꺾는 구간(세로) · 2호차 직선 구간(가로) 동시 안전 하차',
+              '③ 두 학생 안전 인도 이동 확인 후 1호차부터 순차 출발',
+              '④ 정문 횡단보도 정지 후 우회전 → 기지시 방면 연속 진출'
+            ],
+            guides: [
+              '송악로(중흥리 방면)에서 1·2호차가 연달아 우측 깜빡이를 켜고 드라이브스루 오르막으로 진입합니다.',
+              '1호차는 앞쪽 꺾는 구간(세로 파란 구역), 2호차는 뒤쪽 직선 구간(가로 파란 구역)에 정차해 두 학생이 동시에 하차합니다.',
+              '두 학생이 안전 통로로 이동한 것을 확인한 뒤, 선두 1호차부터 차례대로 정문 출구로 이동합니다.',
+              '정문 횡단보도에서 보행자를 확인하며 일시정지한 뒤, 우회전하여 기지시 방면으로 안전하게 진출합니다.'
+            ]
+          },
+          jh_to_jh: {
+            title: '④ 중흥리 → 중흥리 (회차)',
+            subtitle: '중흥리 방면 우회전 진입 → 2대 연속 하차 → 중흥리 방면 좌회전 회차',
+            entry1: entry1JH, entry2: entry2JH,
+            exit1: exit1JH,   exit2: exit2JH,
+            tIn1: 8.8, tDrop1: 5.4, tExit1: 8.4, cw1U: 0.05,
+            t2Delay: 2.6, tIn2: 7.0, tDrop2: 6.6, tExit2: 10.0, cw2U: 0.17,
+            entryTurn: 'right', exitTurn: 'left',
+            camTarget: [2.5, FIELD_Y + 1.0, 34.8], camRadius: 44,
+            stepLabels: [
+              '① 중흥리 방면 우회전 → 1·2호차 드라이브스루 연속 진입',
+              '② 1호차 꺾는 구간(세로) · 2호차 직선 구간(가로) 동시 안전 하차',
+              '③ 두 학생 안전 인도 이동 확인 후 1호차부터 순차 출발',
+              '④ 정문 횡단보도 정지 후 좌회전 → 중흥리 방면 연속 회차'
+            ],
+            guides: [
+              '송악로(중흥리 방면)에서 1·2호차가 연달아 우회전하여 드라이브스루 오르막으로 진입합니다.',
+              '1호차는 꺾는 구간(세로 파란 구역), 2호차는 직선 구간(가로 파란 구역)에 나란히 정차해 두 학생이 안전하게 하차합니다.',
+              '두 학생이 등교 인도로 이동한 것을 확인한 뒤, 1호차에 이어 2호차가 정문 출구로 서행 출발합니다.',
+              '정문 횡단보도에서 일시정지 후 양방향 차량을 확인하고, 좌회전하여 중흥리 방면으로 회차합니다.'
+            ]
+          },
+          gj_split: {
+            title: '① 기지시 진입 (기지시·중흥리 분기)',
+            subtitle: '기지시 방면 좌회전 진입 → 2대 동시 하차 → 1호차 기지시 · 2호차 중흥리 진출',
+            entry1: entry1GJ, entry2: entry2GJ,
+            exit1: exit1GJ,   exit2: exit2JH,
+            exitRibbon2: exit1JH,
+            tIn1: 11.4, tDrop1: 5.4, tExit1: 7.0, cw1U: 0.08,
+            t2Delay: 2.8, tIn2: 9.4, tDrop2: 6.6, tExit2: 10.0, cw2U: 0.17,
+            entryTurn: 'left', exitTurn: 'right', exitTurn1: 'right', exitTurn2: 'left',
+            isSplit: true,
+            camTarget: [-1.0, FIELD_Y + 1.0, 35.0], camRadius: 46,
+            stepLabels: [
+              '① 기지시 방면 좌회전 유도선 따라 1·2호차 연속 진입',
+              '② 1호차 꺾는 구간 · 2호차 직선 구간 동시 안전 하차',
+              '③ 두 학생 안전 인도 이동 확인 후 1호차부터 순차 출발',
+              '④ 1호차 우회전(기지시 회차) · 2호차 좌회전(중흥리 진출)'
+            ],
+            guides: [
+              '송악로(기지시 방면)에서 1·2호차가 좌회전 유도선을 따라 드라이브스루 오르막으로 연속 진입합니다.',
+              '1호차는 앞쪽 꺾는 구간(세로), 2호차는 뒤쪽 직선 구간(가로)에 나란히 정차해 두 학생이 동시에 안전 하차합니다.',
+              '두 학생이 안전 인도로 이동한 것을 확인한 뒤, 선두 1호차부터 차례대로 정문 출구로 출발합니다.',
+              '정문 횡단보도 정지 후 1호차는 우회전(기지시 방면), 2호차는 좌회전(중흥리 방면)으로 각각 진출합니다.'
+            ]
+          },
+          jh_split: {
+            title: '② 중흥리 진입 (기지시·중흥리 분기)',
+            subtitle: '중흥리 방면 우회전 진입 → 2대 동시 하차 → 1호차 기지시 · 2호차 중흥리 진출',
+            entry1: entry1JH, entry2: entry2JH,
+            exit1: exit1GJ,   exit2: exit2JH,
+            exitRibbon2: exit1JH,
+            tIn1: 8.8, tDrop1: 5.4, tExit1: 7.0, cw1U: 0.08,
+            t2Delay: 2.6, tIn2: 7.0, tDrop2: 6.6, tExit2: 10.0, cw2U: 0.17,
+            entryTurn: 'right', exitTurn: 'right', exitTurn1: 'right', exitTurn2: 'left',
+            isSplit: true,
+            camTarget: [1.5, FIELD_Y + 1.0, 34.8], camRadius: 44,
+            stepLabels: [
+              '① 중흥리 방면 우회전 → 1·2호차 드라이브스루 연속 진입',
+              '② 1호차 꺾는 구간 · 2호차 직선 구간 동시 안전 하차',
+              '③ 두 학생 안전 인도 이동 확인 후 1호차부터 순차 출발',
+              '④ 1호차 우회전(기지시 진출) · 2호차 좌회전(중흥리 회차)'
+            ],
+            guides: [
+              '송악로(중흥리 방면)에서 1·2호차가 연달아 우회전하여 드라이브스루 오르막으로 진입합니다.',
+              '1호차는 앞쪽 꺾는 구간(세로), 2호차는 뒤쪽 직선 구간(가로)에 나란히 정차해 두 학생이 동시에 안전 하차합니다.',
+              '두 학생이 안전 인도로 이동한 것을 확인한 뒤, 선두 1호차부터 차례대로 정문 출구로 출발합니다.',
+              '정문 횡단보도 정지 후 1호차는 우회전(기지시 방면), 2호차는 좌회전(중흥리 방면)으로 각각 진출합니다.'
+            ]
+          }
+        };
+
+        const state = {
+          courseKey: 'gj_to_gj',
+          active: false,
+          playing: false,
+          loop: true,
+          followCam: true,
+          kioskMode: false,
+          onComplete: null,
+          speedMul: 1.0,
+          t: 0,
+          prevCar1Pos: new THREE.Vector3(),
+          prevCar2Pos: new THREE.Vector3(),
+          lastStepIdx: -1,
+          previewRibbons: []
+        };
+
+        function getCourseTotal(c) {
+          return Math.max(c.tIn1 + c.tDrop1 + c.tExit1, c.t2Delay + c.tIn2 + c.tDrop2 + c.tExit2);
+        }
+
+        function clearGuideRibbons() {
+          while (guideLineGroup.children.length > 0) {
+            const ch = guideLineGroup.children[0];
+            guideLineGroup.remove(ch);
+            ch.traverse((o) => {
+              if (o.geometry) o.geometry.dispose();
+              if (o.material) {
+                if (o.material.map) o.material.map.dispose();
+                o.material.dispose();
+              }
+            });
+          }
+          state.previewRibbons = [];
+        }
+
+        function buildCourseGuideRibbons(course) {
+          clearGuideRibbons();
+          const entryPts = [];
+          for (let i = 0; i <= 48; i++) entryPts.push(course.entry1.getPointAt(i / 48));
+          const exitPts = [];
+          for (let i = 0; i <= 36; i++) exitPts.push(course.exit1.getPointAt(i / 36));
+
+          const rIn = buildEvacuationArrowRibbon(entryPts, {
+            width: 0.72, yLift: 0.09,
+            laneBg: 'rgba(219, 39, 119, 0.42)', borderCol: '#f472b6', arrowCol: '#fdf2f8', chevHex: 0xf472b6, chevSpacing: 5.5
+          });
+          const rOut = buildEvacuationArrowRibbon(exitPts, {
+            width: 0.72, yLift: 0.11,
+            laneBg: 'rgba(2, 132, 199, 0.44)', borderCol: '#38bdf8', arrowCol: '#f0f9ff', chevHex: 0x38bdf8, chevSpacing: 5.5
+          });
+          guideLineGroup.add(rIn.group, rOut.group);
+          state.previewRibbons.push({ ...rIn, speed: 1.1 }, { ...rOut, speed: 1.1 });
+          if (course.isSplit && course.exitRibbon2) {
+            const exitPts2 = [];
+            for (let i = 0; i <= 36; i++) exitPts2.push(course.exitRibbon2.getPointAt(i / 36));
+            const rOut2 = buildEvacuationArrowRibbon(exitPts2, {
+              width: 0.72, yLift: 0.125,
+              laneBg: 'rgba(217, 119, 6, 0.44)', borderCol: '#fbbf24', arrowCol: '#fffbeb', chevHex: 0xfbbf24, chevSpacing: 5.5
+            });
+            guideLineGroup.add(rOut2.group);
+            state.previewRibbons.push({ ...rOut2, speed: 1.1 });
+          }
+        }
+
+        function applyCourseMetaUI(course) {
+          document.getElementById('dt-course-subtitle').textContent = course.subtitle;
+          document.querySelectorAll('.dt-course-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.dtcourse === state.courseKey);
+          });
+          document.querySelectorAll('#dt-steps-list .dt-step-item').forEach((el) => {
+            const idx = Number(el.dataset.dtstep);
+            if (course.stepLabels[idx]) el.textContent = course.stepLabels[idx];
+          });
+        }
+
+        function updateStepUI(stepIdx) {
+          if (stepIdx === state.lastStepIdx) return;
+          state.lastStepIdx = stepIdx;
+          const course = COURSES[state.courseKey];
+          const badges = ['① 2대 연속 진입', '② 꺾는·직선 구간 동시 하차', '③ 1호차부터 순차 출발', '④ 정문(출구) 연속 진출'];
+          const speeds = ['서행 15km/h', '비상등 점등 · 2대 하차 중', '서행 10km/h', '횡단보도 정지 후 진출'];
+          document.getElementById('dt-phase-badge').textContent = badges[stepIdx] || badges[0];
+          const miniPhase = document.getElementById('dt-mini-phase');
+          if (miniPhase) miniPhase.textContent = badges[stepIdx] || badges[0];
+          document.getElementById('dt-speed-label').textContent = speeds[stepIdx] || speeds[0];
+          document.getElementById('dt-live-guide').textContent = course.guides[stepIdx] || course.guides[0];
+          document.querySelectorAll('#dt-steps-list .dt-step-item').forEach((el) => {
+            const i = Number(el.dataset.dtstep);
+            el.classList.toggle('current', i === stepIdx);
+            el.classList.toggle('done', i < stepIdx);
+          });
+        }
+
+        function placeCar(carObj, prevVec, curve, u) {
+          const uc = Math.max(0.001, Math.min(0.999, u));
+          const pos = curve.getPointAt(uc);
+          let ahead;
+          if (uc < 0.985) {
+            ahead = curve.getPointAt(Math.min(1, uc + 0.014));
+          } else {
+            const behind = curve.getPointAt(Math.max(0, uc - 0.014));
+            ahead = pos.clone().multiplyScalar(2).sub(behind);
+          }
+          carObj.root.position.copy(pos);
+          carObj.root.lookAt(ahead);
+          const delta = pos.distanceTo(prevVec);
+          if (delta < 3.0) carObj.spinWheels(delta);
+          prevVec.copy(pos);
+          return pos;
+        }
+
+        function smoothStep(k) {
+          const c = Math.max(0, Math.min(1, k));
+          return c * c * (3 - 2 * c);
+        }
+
+        function animateStudentDropoff(stObj, curve, elapsedSinceDoorOpen, dt, tagPrefix, waveTag) {
+          if (elapsedSinceDoorOpen < 0.55) {
+            stObj.root.visible = false;
+            return;
+          }
+          if (elapsedSinceDoorOpen < 1.35) {
+            stObj.root.visible = true;
+            const su = ((elapsedSinceDoorOpen - 0.55) / 0.80) * 0.14;
+            const sp = curve.getPointAt(su);
+            const sa = curve.getPointAt(Math.min(1, su + 0.02));
+            stObj.root.position.copy(sp);
+            stObj.root.rotation.y = Math.atan2(sa.x - sp.x, sa.z - sp.z);
+            stObj.animateWalk(dt, 0.9);
+            stObj.setLabel(tagPrefix);
+          } else if (elapsedSinceDoorOpen < 2.55) {
+            stObj.root.visible = true;
+            const sp = curve.getPointAt(0.14);
+            stObj.root.position.copy(sp);
+            stObj.root.rotation.y = 0;
+            stObj.animateIdleWave(dt, true);
+            stObj.setLabel(waveTag, '#047857');
+          } else {
+            const walkProg = (elapsedSinceDoorOpen - 2.55) / 6.0;
+            if (walkProg < 0.99) {
+              stObj.root.visible = true;
+              const su = 0.14 + walkProg * 0.86;
+              const sp = curve.getPointAt(su);
+              const sa = curve.getPointAt(Math.min(1, su + 0.02));
+              stObj.root.position.copy(sp);
+              stObj.root.rotation.y = Math.atan2(sa.x - sp.x, sa.z - sp.z);
+              stObj.animateWalk(dt, 1.0);
+              stObj.setLabel('🚶 안전 인도 등교 중', '#0f766e');
+            } else {
+              stObj.root.visible = false;
+            }
+          }
+        }
+
+        function start(resetTime = true, courseKey = null, opts = {}) {
+          if (courseKey && COURSES[courseKey]) state.courseKey = courseKey;
+          const course = COURSES[state.courseKey];
+
+          state.kioskMode = Boolean(opts.kioskMode);
+          state.onComplete = typeof opts.onComplete === 'function' ? opts.onComplete : null;
+          if (opts.loop !== undefined) state.loop = Boolean(opts.loop);
+
+          if (!state.kioskMode && promoCtrl && promoCtrl.isActive()) promoCtrl.stop(true);
+          if (wayfinderCtrl && wayfinderCtrl.isOpen()) wayfinderCtrl.stop(true);
+          if (currentFloor !== 0) setFloorView(0, true);
+
+          state.active = true;
+          state.playing = true;
+          if (resetTime) {
+            state.t = 0;
+            state.lastStepIdx = -1;
+          }
+          buildCourseGuideRibbons(course);
+          applyCourseMetaUI(course);
+
+          car1.root.visible = true;
+          car2.root.visible = false;
+          student1.root.visible = false;
+          student2.root.visible = false;
+          state.prevCar1Pos.copy(course.entry1.getPointAt(0));
+          state.prevCar2Pos.copy(course.entry2.getPointAt(0));
+          placeCar(car1, state.prevCar1Pos, course.entry1, 0);
+
+          if (!state.kioskMode) {
+            document.getElementById('drivethru-panel').classList.remove('hidden');
+            document.getElementById('btn-drivethru-sim').classList.add('active-sim');
+            document.getElementById('btn-dt-playpause').textContent = '⏸ 정지';
+            const miniPP = document.getElementById('btn-dt-mini-pp');
+            if (miniPP) miniPP.textContent = '⏸';
+          }
+          updateStepUI(0);
+
+          camState.desiredTarget.set(course.camTarget[0], course.camTarget[1], course.camTarget[2]);
+          camState.desiredSpherical.set(course.camRadius, 1.04, 0.14);
+          if (!state.kioskMode) showToast(`🚗 [${course.title}] 2대 연속 하차 시뮬레이션 시작!`);
+        }
+
+        function stop(silent = false) {
+          state.active = false;
+          state.playing = false;
+          state.kioskMode = false;
+          state.onComplete = null;
+          car1.root.visible = false;
+          car2.root.visible = false;
+          student1.root.visible = false;
+          student2.root.visible = false;
+          clearGuideRibbons();
+          document.getElementById('drivethru-panel').classList.add('hidden');
+          document.getElementById('btn-drivethru-sim').classList.remove('active-sim');
+          if (!silent) showToast('하차 시뮬레이션을 종료했습니다');
+        }
+
+        function update(dt) {
+          if (!state.active) return;
+          const course = COURSES[state.courseKey];
+          const T_TOTAL = getCourseTotal(course);
+
+          for (let i = 0; i < state.previewRibbons.length; i++) {
+            const pr = state.previewRibbons[i];
+            if (pr.tex) pr.tex.offset.y = (pr.tex.offset.y - dt * pr.speed) % 1;
+          }
+
+          if (state.playing) {
+            state.t += dt * state.speedMul;
+            if (state.t >= T_TOTAL) {
+              if (state.onComplete) {
+                const cb = state.onComplete;
+                state.onComplete = null;
+                state.playing = false;
+                cb();
+                return;
+              } else if (state.loop) {
+                state.t = 0;
+                state.lastStepIdx = -1;
+                car2.root.visible = false;
+                student1.root.visible = false;
+                student2.root.visible = false;
+                state.prevCar1Pos.copy(course.entry1.getPointAt(0));
+                state.prevCar2Pos.copy(course.entry2.getPointAt(0));
+              } else {
+                state.t = T_TOTAL;
+                state.playing = false;
+                document.getElementById('btn-dt-playpause').textContent = '▶ 다시 재생';
+                if (!state.kioskMode) showToast(`✅ [${course.title}] 2대 연속 하차 완료!`);
+              }
+            }
+          }
+
+          const t = state.t;
+          const pct = Math.min(100, (t / T_TOTAL) * 100);
+          const bar = document.getElementById('dt-progress-bar');
+          if (bar) bar.style.width = pct.toFixed(1) + '%';
+          const miniBar = document.getElementById('dt-mini-progress-bar');
+          if (miniBar) miniBar.style.width = pct.toFixed(1) + '%';
+
+          const blinkOn = Math.floor(t * 4.2) % 2 === 0;
+          let focus1 = null, focus2 = null;
+
+          // 1호차 (선두 · 꺾는 구간 세로 승하차 구역 하차)
+          const c1DropStart = course.tIn1;
+          const c1ExitStart = course.tIn1 + course.tDrop1;
+          const c1End       = c1ExitStart + course.tExit1;
+
+          if (t <= c1End) {
+            car1.root.visible = true;
+            if (t < c1DropStart) {
+              const p = t / c1DropStart;
+              let u = 1 - Math.pow(1 - p, 1.45);
+              let waitTurn = false;
+              if (course.entryTurn === 'left') {
+                if (p < 0.34) { u = smoothStep(p / 0.34) * 0.38; waitTurn = p > 0.26; }
+                else if (p < 0.41) { u = 0.38; waitTurn = true; }
+                else { u = 0.38 + (1 - Math.pow(1 - (p - 0.41) / 0.59, 1.45)) * 0.62; }
+              }
+              focus1 = placeCar(car1, state.prevCar1Pos, course.entry1, u);
+              car1.setDoorAngle(0);
+              car1.setBrake(waitTurn || p > 0.84);
+              if (course.entryTurn === 'left') {
+                car1.setBlinkers(p > 0.20 && p < 0.62 && blinkOn, false);
+                car1.setLabel(waitTurn ? '🛑 1호차 좌회전 대기' : (p > 0.72 ? '🚗 1호차 → 꺾는 구간 이동' : '🚗 1호차 · 기지시 진입'), waitTurn ? '#dc2626' : '#db2777');
+              } else {
+                car1.setBlinkers(false, p > 0.12 && p < 0.44 && blinkOn);
+                car1.setLabel(p > 0.68 ? '🚗 1호차 → 꺾는 구간 이동' : '🚗 1호차 · 중흥리 진입', '#db2777');
+              }
+              student1.root.visible = false;
+            } else if (t < c1ExitStart) {
+              const lt = t - c1DropStart;
+              focus1 = placeCar(car1, state.prevCar1Pos, course.entry1, 1.0);
+              car1.setBrake(true);
+              car1.setBlinkers(blinkOn, blinkOn);
+              car1.setLabel('⚠️ 1호차 · 꺾는구간 하차 중', '#d97706');
+              let dRad = 0;
+              if (lt < 0.7) dRad = (lt / 0.7) * 0.95;
+              else if (lt < 4.0) dRad = 0.95;
+              else if (lt < 4.8) dRad = (1 - (lt - 4.0) / 0.8) * 0.95;
+              car1.setDoorAngle(dRad);
+              animateStudentDropoff(student1, student1Curve, lt, dt, '🎒 1호차 꺾는구간 하차!', '👋 1호차 학생 등교!');
+            } else {
+              const lt = t - c1ExitStart;
+              const p = Math.min(1, lt / course.tExit1);
+              let u, braking = false;
+              if (p < 0.16) { u = smoothStep(p / 0.16) * course.cw1U; braking = p > 0.10; }
+              else if (p < 0.28) { u = course.cw1U; braking = true; }
+              else { u = course.cw1U + smoothStep((p - 0.28) / 0.72) * (1 - course.cw1U); }
+              focus1 = placeCar(car1, state.prevCar1Pos, course.exit1, u);
+              car1.setDoorAngle(0);
+              car1.setBrake(braking);
+              const c1ExitTurn = course.exitTurn1 || course.exitTurn;
+              if (c1ExitTurn === 'right') {
+                car1.setBlinkers(false, p >= 0.20 && p < 0.68 && blinkOn);
+                car1.setLabel(braking ? '🛑 1호차 횡단보도 정지' : '🚗 1호차 → 기지시 진출', braking ? '#dc2626' : '#0284c7');
+              } else {
+                car1.setBlinkers(p >= 0.15 && p < 0.72 && blinkOn, false);
+                car1.setLabel(braking ? '🛑 1호차 좌회전 대기' : '🚗 1호차 → 중흥리 진출', braking ? '#dc2626' : '#d97706');
+              }
+              animateStudentDropoff(student1, student1Curve, course.tDrop1 + lt, dt, '🎒 1호차 꺾는구간 하차!', '👋 1호차 학생 등교!');
+            }
+          } else {
+            car1.root.visible = false;
+            student1.root.visible = false;
+          }
+
+          // 2호차 (후속 · 직선 도로 가로 승하차 구역 하차)
+          const c2Start     = course.t2Delay;
+          const c2DropStart = c2Start + course.tIn2;
+          const c2ExitStart = c2DropStart + course.tDrop2;
+          const c2End       = c2ExitStart + course.tExit2;
+
+          if (t >= c2Start && t <= c2End) {
+            if (!car2.root.visible) {
+              car2.root.visible = true;
+              state.prevCar2Pos.copy(course.entry2.getPointAt(0));
+            }
+            const lt2 = t - c2Start;
+            if (lt2 < course.tIn2) {
+              const p = lt2 / course.tIn2;
+              let u = 1 - Math.pow(1 - p, 1.45);
+              let waitTurn = false;
+              if (course.entryTurn === 'left') {
+                if (p < 0.36) { u = smoothStep(p / 0.36) * 0.42; waitTurn = p > 0.28; }
+                else if (p < 0.43) { u = 0.42; waitTurn = true; }
+                else { u = 0.42 + (1 - Math.pow(1 - (p - 0.43) / 0.57, 1.45)) * 0.58; }
+              }
+              focus2 = placeCar(car2, state.prevCar2Pos, course.entry2, u);
+              car2.setDoorAngle(0);
+              car2.setBrake(waitTurn || p > 0.84);
+              if (course.entryTurn === 'left') {
+                car2.setBlinkers(p > 0.22 && p < 0.65 && blinkOn, false);
+                car2.setLabel(waitTurn ? '🛑 2호차 좌회전 대기' : (p > 0.78 ? '🚙 2호차 → 직선 구간 정차' : '🚙 2호차 · 연속 진입'), waitTurn ? '#dc2626' : '#0284c7');
+              } else {
+                car2.setBlinkers(false, p > 0.14 && p < 0.48 && blinkOn);
+                car2.setLabel(p > 0.78 ? '🚙 2호차 → 직선 구간 정차' : '🚙 2호차 · 연속 진입', '#0284c7');
+              }
+              student2.root.visible = false;
+            } else if (t < c2ExitStart) {
+              const dl = t - c2DropStart;
+              focus2 = placeCar(car2, state.prevCar2Pos, course.entry2, 1.0);
+              car2.setBrake(true);
+              car2.setBlinkers(blinkOn, blinkOn);
+              car2.setLabel('⚠️ 2호차 · 직선구간 하차 중', '#d97706');
+              let dRad = 0;
+              if (dl < 0.7) dRad = (dl / 0.7) * 0.95;
+              else if (dl < 4.5) dRad = 0.95;
+              else if (dl < 5.3) dRad = (1 - (dl - 4.5) / 0.8) * 0.95;
+              car2.setDoorAngle(dRad);
+              animateStudentDropoff(student2, student2Curve, dl, dt, '🎒 2호차 직선구간 하차!', '👋 2호차 학생 등교!');
+            } else {
+              const xl = t - c2ExitStart;
+              const p = Math.min(1, xl / course.tExit2);
+              let u, braking = false;
+              if (p < 0.32) { u = smoothStep(p / 0.32) * course.cw2U; braking = p > 0.24; }
+              else if (p < 0.44) { u = course.cw2U; braking = true; }
+              else { u = course.cw2U + smoothStep((p - 0.44) / 0.56) * (1 - course.cw2U); }
+              focus2 = placeCar(car2, state.prevCar2Pos, course.exit2, u);
+              car2.setDoorAngle(0);
+              car2.setBrake(braking);
+              const c2ExitTurn = course.exitTurn2 || course.exitTurn;
+              if (c2ExitTurn === 'right') {
+                car2.setBlinkers(p < 0.20 && blinkOn, p >= 0.36 && p < 0.74 && blinkOn);
+                car2.setLabel(braking ? '🛑 2호차 횡단보도 정지' : (p < 0.36 ? '🚙 2호차 출구 이동' : '🚙 2호차 → 기지시 진출'), braking ? '#dc2626' : '#0284c7');
+              } else {
+                car2.setBlinkers(p < 0.74 && blinkOn, false);
+                car2.setLabel(braking ? '🛑 2호차 좌회전 대기' : (p < 0.36 ? '🚙 2호차 출구 이동' : '🚙 2호차 → 중흥리 진출'), braking ? '#dc2626' : (course.isSplit ? '#d97706' : '#0284c7'));
+              }
+              animateStudentDropoff(student2, student2Curve, course.tDrop2 + xl, dt, '🎒 2호차 직선구간 하차!', '👋 2호차 학생 등교!');
+            }
+          } else {
+            car2.root.visible = false;
+            student2.root.visible = false;
+          }
+
+          let stepIdx = 0;
+          if (t < c1DropStart) stepIdx = 0;
+          else if (t < c1ExitStart) stepIdx = 1;
+          else if (t < c2ExitStart + 1.5) stepIdx = 2;
+          else stepIdx = 3;
+          updateStepUI(stepIdx);
+
+          if (state.followCam) {
+            let fx = course.camTarget[0], fy = FIELD_Y + 1.0, fz = course.camTarget[2];
+            if (focus1 && focus2) {
+              fx = (focus1.x + focus2.x) * 0.5;
+              fy = (focus1.y + focus2.y) * 0.5 + 1.0;
+              fz = (focus1.z + focus2.z) * 0.5;
+            } else if (focus1) {
+              fx = focus1.x; fy = focus1.y + 1.0; fz = focus1.z;
+            } else if (focus2) {
+              fx = focus2.x; fy = focus2.y + 1.0; fz = focus2.z;
+            }
+            camState.desiredTarget.lerp(new THREE.Vector3(fx, fy, fz), 0.09);
+          }
+        }
+
+        document.getElementById('btn-drivethru-sim').addEventListener('click', () => {
+          if (state.active) stop(false);
+          else start(true, 'gj_to_gj');
+        });
+        document.querySelectorAll('.dt-course-btn').forEach((btn) => {
+          btn.addEventListener('click', () => start(true, btn.dataset.dtcourse));
+        });
+        document.getElementById('btn-dt-close').addEventListener('click', () => stop(false));
+        const btnDtCollapse = document.getElementById('btn-dt-collapse');
+        if (btnDtCollapse) {
+          btnDtCollapse.addEventListener('click', () => {
+            const panel = document.getElementById('drivethru-panel');
+            if (!panel) return;
+            const collapsed = panel.classList.toggle('dt-collapsed');
+            btnDtCollapse.textContent = collapsed ? '▴' : '▾';
+          });
+        }
+        const toggleDtPlayPause = () => {
+          const c = COURSES[state.courseKey];
+          if (state.t >= getCourseTotal(c) && !state.loop) {
+            start(true);
+            return;
+          }
+          state.playing = !state.playing;
+          document.getElementById('btn-dt-playpause').textContent = state.playing ? '⏸ 정지' : '▶ 재생';
+          const miniPP = document.getElementById('btn-dt-mini-pp');
+          if (miniPP) miniPP.textContent = state.playing ? '⏸' : '▶';
+        };
+        document.getElementById('btn-dt-playpause').addEventListener('click', toggleDtPlayPause);
+        const btnDtMiniPP = document.getElementById('btn-dt-mini-pp');
+        if (btnDtMiniPP) btnDtMiniPP.addEventListener('click', toggleDtPlayPause);
+        document.getElementById('btn-dt-restart').addEventListener('click', () => start(true));
+        document.getElementById('btn-dt-follow').addEventListener('click', (e) => {
+          state.followCam = !state.followCam;
+          e.target.className = state.followCam
+            ? 'px-1.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold transition'
+            : 'px-1.5 py-1 rounded-lg bg-slate-200 text-slate-600 text-[10px] font-bold transition';
+          showToast(state.followCam ? '🎥 차량 카메라 추적 켜짐' : '🎥 차량 카메라 추적 꺼짐');
+        });
+        document.getElementById('btn-dt-loop').addEventListener('click', (e) => {
+          state.loop = !state.loop;
+          e.target.className = state.loop
+            ? 'px-1.5 py-1 rounded-lg bg-pink-100 text-pink-900 text-[10px] font-extrabold transition'
+            : 'px-1.5 py-1 rounded-lg bg-slate-100 text-slate-400 text-[10px] font-extrabold transition';
+          showToast(state.loop ? '🔁 반복 재생 켜짐' : '1회 재생 모드');
+        });
+        document.getElementById('btn-dt-speed').addEventListener('click', (e) => {
+          state.speedMul = state.speedMul === 1.0 ? 1.5 : (state.speedMul === 1.5 ? 2.0 : 1.0);
+          e.target.textContent = state.speedMul + 'x';
+        });
+
+        return {
+          start,
+          stop,
+          update,
+          setPlaying(val) { state.playing = Boolean(val); },
+          getProgress() {
+            const c = COURSES[state.courseKey];
+            return Math.min(1, state.t / Math.max(0.1, getCourseTotal(c)));
+          },
+          getLiveGuide() {
+            const el = document.getElementById('dt-live-guide');
+            return el ? el.textContent : '';
+          },
+          getCourseOrder: () => COURSE_ORDER.slice(),
+          getCourses: () => COURSES,
+          isRunning: () => state.active
+        };
+      }
+
+      // (F) 현관 · 교장실 모니터용 자동 홍보 슬라이드쇼 컨트롤러 (홍보 문구 보류 — 장소명·전경·차량 2대 연속 하차 자동 순환)
+      function initPromoSlideshow() {
+        // ★ 추후 홍보 문구가 확정되면 각 슬라이드의 desc: '' 에 입력하기만 하면 화면 자막에 자동 표시됩니다!
+        const PROMO_SLIDES = [
+          {
+            type: 'camera',
+            badge: 'CAMPUS OVERVIEW',
+            title: '송악중학교 3D 캠퍼스 전경',
+            desc: '',
+            duration: 8.5,
+            target: [0, 1.5, 4.5],
+            r: 74, phi: 1.02, theta: -0.22, orbitSpeed: 0.095
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '정문 · 학생 승하차 구역',
+            desc: '',
+            duration: 6.5,
+            target: [-3.2, FIELD_Y + 1.2, 32.2],
+            r: 30, phi: 1.12, theta: -0.15, orbitSpeed: 0.08
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '운동장 · 농구장 · 중앙 조회대',
+            desc: '',
+            duration: 6.5,
+            target: [-2.2, FIELD_Y + 1.2, 14.5],
+            r: 34, phi: 1.06, theta: 0.25, orbitSpeed: -0.08
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '본관 (송악중학교)',
+            desc: '',
+            duration: 6.5,
+            target: [-3.2, 3.8, -5.0],
+            r: 30, phi: 1.08, theta: -0.18, orbitSpeed: 0.08
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '중정 정원 · 연못(분수대) · 제2·3관',
+            desc: '',
+            duration: 7.5,
+            target: [1.0, 3.0, -16.2],
+            r: 17.5, phi: 1.15, theta: 1.44, orbitSpeed: 0.04
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '체육관 · 급식실 · 동측 언덕길',
+            desc: '',
+            duration: 6.5,
+            target: [22.0, 5.0, -11.5],
+            r: 32, phi: 1.06, theta: -0.58, orbitSpeed: 0.085
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '교사용 주차장 · 제2관(뒷동) 뒤편',
+            desc: '',
+            duration: 6.5,
+            target: [-6.5, 2.8, -31.5],
+            r: 21.0, phi: 1.04, theta: -2.18, orbitSpeed: 0.04
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '고등학교 급식실 · 다목적실',
+            desc: '',
+            duration: 6.5,
+            target: [3.5, 5.2, -38.5],
+            r: 25, phi: 1.04, theta: 0.62, orbitSpeed: 0.085
+          },
+          {
+            type: 'camera',
+            badge: 'CAMPUS PLACE',
+            title: '좌측 진입로 · 신설 주차장',
+            desc: '',
+            duration: 6.0,
+            target: [-21.5, 0.2, 10.5],
+            r: 30, phi: 1.10, theta: -0.46, orbitSpeed: 0.08
+          },
+          {
+            type: 'drivethru',
+            courseKey: 'gj_split',
+            badge: 'DRIVE-THRU GUIDE · 1/2',
+            title: '등하교 하차 안내 · ① 기지시 방면 진입',
+            desc: '1호차 → 기지시(우회전 회차) · 2호차 → 중흥리(좌회전 진출)'
+          },
+          {
+            type: 'drivethru',
+            courseKey: 'jh_split',
+            badge: 'DRIVE-THRU GUIDE · 2/2',
+            title: '등하교 하차 안내 · ② 중흥리 방면 진입',
+            desc: '1호차 → 기지시(우회전 진출) · 2호차 → 중흥리(좌회전 회차)'
+          }
+        ];
+
+        const pState = {
+          active: false,
+          playing: false,
+          idx: 0,
+          elapsed: 0
+        };
+
+        function updateOverlayText(slide, idx) {
+          const badgeEl = document.getElementById('promo-badge');
+          const cntEl   = document.getElementById('promo-counter');
+          const titleEl = document.getElementById('promo-title');
+          const descEl  = document.getElementById('promo-desc');
+          if (badgeEl) badgeEl.textContent = slide.badge || '송악중학교 3D 캠퍼스 안내';
+          if (cntEl)   cntEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(PROMO_SLIDES.length).padStart(2, '0')}`;
+          if (titleEl) titleEl.textContent = slide.title || '';
+          if (descEl) {
+            const txt = (slide.desc || '').trim();
+            if (txt) {
+              descEl.textContent = txt;
+              descEl.classList.remove('hidden');
+            } else {
+              descEl.textContent = '';
+              descEl.classList.add('hidden');
+            }
+          }
+        }
+
+        function enterSlide(index) {
+          const n = PROMO_SLIDES.length;
+          pState.idx = ((index % n) + n) % n;
+          pState.elapsed = 0;
+          const slide = PROMO_SLIDES[pState.idx];
+
+          if (currentFloor !== 0) setFloorView(0, true);
+          if (wayfinderCtrl && wayfinderCtrl.isOpen()) wayfinderCtrl.stop(true);
+          updateOverlayText(slide, pState.idx);
+
+          const pBar = document.getElementById('promo-progress-bar');
+          if (pBar) pBar.style.width = '0%';
+
+          if (slide.type === 'drivethru') {
+            if (driveThruCtrl) {
+              driveThruCtrl.start(true, slide.courseKey, {
+                kioskMode: true,
+                loop: false,
+                onComplete: () => {
+                  if (pState.active && pState.playing) enterSlide(pState.idx + 1);
+                }
+              });
+            }
+          } else {
+            if (driveThruCtrl && driveThruCtrl.isRunning()) driveThruCtrl.stop(true);
+            camState.desiredTarget.set(slide.target[0], slide.target[1], slide.target[2]);
+            camState.desiredSpherical.set(slide.r, slide.phi, slide.theta);
+          }
+        }
+
+        function start(startIdx = 0) {
+          if (wayfinderCtrl && wayfinderCtrl.isOpen()) wayfinderCtrl.stop(true);
+          if (driveThruCtrl && driveThruCtrl.isRunning()) driveThruCtrl.stop(true);
+          document.getElementById('directory-modal').classList.add('hidden');
+
+          pState.active = true;
+          pState.playing = true;
+          document.body.classList.add('promo-active');
+          document.getElementById('promo-overlay').classList.remove('hidden');
+          const btnShow = document.getElementById('btn-promo-show');
+          if (btnShow) btnShow.classList.add('active-promo');
+          const ppBtn = document.getElementById('btn-promo-playpause');
+          if (ppBtn) ppBtn.textContent = '⏸';
+
+          enterSlide(startIdx);
+          showToast('📺 홍보 슬라이드쇼를 시작합니다 (모니터 전시 모드)');
+        }
+
+        function stop(silent = false) {
+          if (!pState.active) return;
+          pState.active = false;
+          pState.playing = false;
+          document.body.classList.remove('promo-active');
+          document.getElementById('promo-overlay').classList.add('hidden');
+          const btnShow = document.getElementById('btn-promo-show');
+          if (btnShow) btnShow.classList.remove('active-promo');
+          if (driveThruCtrl && driveThruCtrl.isRunning()) driveThruCtrl.stop(true);
+          if (!silent) showToast('홍보 슬라이드쇼를 종료했습니다');
+        }
+
+        function togglePlayPause() {
+          if (!pState.active) return;
+          pState.playing = !pState.playing;
+          const ppBtn = document.getElementById('btn-promo-playpause');
+          if (ppBtn) ppBtn.textContent = pState.playing ? '⏸' : '▶';
+          const slide = PROMO_SLIDES[pState.idx];
+          if (slide && slide.type === 'drivethru' && driveThruCtrl) {
+            driveThruCtrl.setPlaying(pState.playing);
+          }
+        }
+
+        function update(dt) {
+          if (!pState.active) return;
+          const slide = PROMO_SLIDES[pState.idx];
+          const pBar = document.getElementById('promo-progress-bar');
+
+          if (slide.type === 'drivethru') {
+            if (driveThruCtrl && pBar) {
+              pBar.style.width = (driveThruCtrl.getProgress() * 100).toFixed(1) + '%';
+            }
+            const descEl = document.getElementById('promo-desc');
+            if (descEl && driveThruCtrl) {
+              const liveTxt = driveThruCtrl.getLiveGuide();
+              if (liveTxt) {
+                descEl.textContent = liveTxt;
+                descEl.classList.remove('hidden');
+              }
+            }
+          } else {
+            if (pState.playing) {
+              pState.elapsed += dt;
+              if (slide.orbitSpeed) {
+                camState.desiredSpherical.theta += slide.orbitSpeed * dt;
+              }
+              const pct = Math.min(100, (pState.elapsed / Math.max(1, slide.duration)) * 100);
+              if (pBar) pBar.style.width = pct.toFixed(1) + '%';
+              if (pState.elapsed >= slide.duration) {
+                enterSlide(pState.idx + 1);
+              }
+            }
+          }
+        }
+
+        const btnShow = document.getElementById('btn-promo-show');
+        if (btnShow) btnShow.addEventListener('click', () => (pState.active ? stop(false) : start(0)));
+        document.getElementById('btn-promo-prev').addEventListener('click', () => enterSlide(pState.idx - 1));
+        document.getElementById('btn-promo-next').addEventListener('click', () => enterSlide(pState.idx + 1));
+        document.getElementById('btn-promo-playpause').addEventListener('click', () => togglePlayPause());
+        document.getElementById('btn-promo-exit').addEventListener('click', () => stop(false));
+        document.getElementById('btn-promo-fs').addEventListener('click', () => {
+          if (!document.fullscreenElement) {
+            if (document.documentElement.requestFullscreen) {
+              document.documentElement.requestFullscreen().catch(() => {});
+            }
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        });
+        window.addEventListener('keydown', (e) => {
+          if (!pState.active) return;
+          if (e.code === 'Escape') stop(false);
+          else if (e.code === 'ArrowRight') enterSlide(pState.idx + 1);
+          else if (e.code === 'ArrowLeft') enterSlide(pState.idx - 1);
+          else if (e.code === 'Space') { e.preventDefault(); togglePlayPause(); }
+        });
+
+        return {
+          start,
+          stop,
+          update,
+          isActive: () => pState.active,
+          getSlides: () => PROMO_SLIDES
+        };
       }
 
       // ==================== 9.5. 실시간 설정 반영 · 신규 건물 생성 · 관리자 API ====================
@@ -6564,7 +8962,11 @@
           if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
         },
         showToast: (msg) => showToast(msg),
-        getFloorSpecs: () => FLOOR_SPECS
+        getFloorSpecs: () => FLOOR_SPECS,
+        startWayfinding: (zoneId) => wayfinderCtrl && wayfinderCtrl.startToZone(zoneId),
+        startDriveThruSim: (courseKey) => driveThruCtrl && driveThruCtrl.start(true, courseKey),
+        startPromoShow: (idx = 0) => promoCtrl && promoCtrl.start(idx),
+        stopPromoShow: () => promoCtrl && promoCtrl.stop(false)
       };
 
       let initialized = false;
@@ -6588,7 +8990,7 @@
           renderer.shadowMap.type = THREE.PCFSoftShadowMap;
           renderer.outputEncoding = THREE.sRGBEncoding;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.06;
+          renderer.toneMappingExposure = 1.02;
           maxAnisotropy = Math.min(isMobile ? 4 : 8, renderer.capabilities.getMaxAnisotropy() || 4);
 
           container.innerHTML = '';
@@ -6628,6 +9030,16 @@
             setTimeOfDay(activeConfig.meta.defaultTime, true);
           }
           bindControls(renderer.domElement);
+          wayfinderCtrl = initCampusWayfinder();
+          driveThruCtrl = initDriveThruSimulation();
+          promoCtrl = initPromoSlideshow();
+
+          try {
+            const qp = new URLSearchParams(window.location.search);
+            if (qp.get('promo') === '1' || qp.get('slideshow') === '1' || qp.get('kiosk') === '1') {
+              setTimeout(() => { if (promoCtrl) promoCtrl.start(0); }, 450);
+            }
+          } catch (e) {}
 
           // 배포용(보기 전용): 구글 시트 서버(CAMPUS_SERVER_URL)에서 최신 설정 자동 반영 (캐시 우선 + 실시간 동기화)
           if (!window.IS_CAMPUS_ADMIN) {
