@@ -1172,7 +1172,7 @@ function show(){const q=find.value.trim().replace(/\s/g,'');list.textContent='';
  else{floorsOf(r=>!cls(r)&&!wc(r)&&!/^홀$|계단|엘리베이터/.test(r.name));add('화장실',all.filter(wc),r=>`${BN2[r.b]} ${r.f}층 ${r.name.replace('화장실','')}`)}
  if(!n){const p=document.createElement('p');p.textContent='찾는 교실이 없어요. 이름을 짧게 넣어 보세요.';list.append(p)}}
 // 왼쪽(휴대폰은 아래) 창은 한 번에 하나만 연다
-const sheet=id=>{for(const s of['home','places','rooms','guide','visit'])$('#'+s).hidden=s!==id;document.querySelectorAll('[aria-controls]').forEach(e=>e.setAttribute('aria-expanded',e.getAttribute('aria-controls')===id));document.body.classList.toggle('rooms',id=='rooms')};
+const sheet=id=>{for(const s of['home','places','rooms','guide','visit','share'])$('#'+s).hidden=s!==id;document.querySelectorAll('[aria-controls]').forEach(e=>e.setAttribute('aria-expanded',e.getAttribute('aria-controls')===id));document.body.classList.toggle('rooms',id=='rooms')};
 find.oninput=show;const toggle=o=>{sheet(o?'rooms':null);if(o){show();if(innerWidth>700)find.focus()}};$('#open').onclick=()=>toggle(dlg.hidden);
 $('#placebtn').onclick=()=>{const o=$('#places').hidden;sheet(o?'places':null);if(o)$('#mainrooms').replaceChildren(...RD.rooms.filter(r=>!r.hidden&&!/^\d-\d+$|화장실|계단|^홀$|엘리베이터|준비실|휴게실|탈의실|실장실/.test(r.name)).map(r=>{const e=document.createElement('button');e.textContent=r.name;e.onclick=()=>{if(innerWidth<=700)sheet();compare(false);if(moodNow!='day')mood('day');goRoom(r)};return e}))};$('#brand').onclick=()=>sheet($('#home').hidden?'home':null);
 document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>$('#'+e.dataset.go).click());document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>{const b=document.querySelector(`[aria-controls=${e.closest('.sheet').id}]`);sheet();(b||$("#brand")).focus()});
@@ -1488,7 +1488,11 @@ season(['winter','spring','summer','autumn'][Math.floor((new Date().getMonth()+1
 ren.domElement.addEventListener('webglcontextrestored',()=>{for(const k in envs)delete envs[k];mood(moodNow)});
 window.__show=(i,t=SEC/2)=>{if(!tour)startShow();cutTo(i,true);tour.t=t;showPlay(false)};
 // 인터넷에 올린 뒤에만 QR을 보인다
-if(API||/github\.io$/.test(location.hostname))import('./qr.js').then(({qrcode})=>{const q=qrcode(0,'M');q.addData(location.href.split('#')[0]);q.make();$('#qr img').src=q.createDataURL(8,8);$('#qr').hidden=false}).catch(()=>{});
+// QR코드: 소개 영상 구석과 첫 화면의 공유 창. 점검용 화면에서도 늘 공개 주소를 담는다
+const HERE=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://kbg120725-design.github.io/songak-campus/';
+import('./qr.js').then(({qrcode})=>{const q=qrcode(0,'M');q.addData(HERE);q.make();$('#qr img').src=q.createDataURL(8,8);$('#qr').hidden=false;$('#sharesave').href=$('#shareqr').src=q.createDataURL(16,64)}).catch(()=>{$('#shareqr').hidden=$('#sharesave').hidden=true});
+$('#shareurl').textContent=HERE;$('#sharebtn').onclick=()=>{$('#sharemsg').textContent='';sheet('share');$('#sharecopy').focus()};
+$('#sharecopy').onclick=()=>Promise.resolve().then(()=>navigator.clipboard.writeText(HERE)).then(()=>$('#sharemsg').textContent='주소를 복사했어요.',()=>{getSelection().selectAllChildren($('#shareurl'));$('#sharemsg').textContent='위 주소를 길게 눌러 복사해 주세요.'});
 // 늦게 도착한 배치도 반영한다
 lateRooms?.then(d=>{if(!d)return;applyRooms(d);for(const k in floors){scene.remove(floors[k]);delete floors[k]}pick.length=0;if(curF)setFloor(curF);if(!dlg.hidden)show()});
 // 주소 뒤에 붙이는 바로가기: #show 영상, #car 오시는 길, #room=보건실, #place=gate
