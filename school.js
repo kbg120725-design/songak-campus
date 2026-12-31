@@ -13,10 +13,10 @@ const ratio=r=>{if(Math.abs(ren.getPixelRatio()-r)>.01)ren.setPixelRatio(r)};rat
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 ren.toneMapping=T.NeutralToneMapping;ren.toneMappingExposure=1;
 document.body.prepend(ren.domElement);
-const RD=await(await fetch('rooms.json')).json(),BN2=RD.buildings;RD.news=[];
+const RD=await(await fetch('rooms.json')).json(),BN2=RD.buildings;RD.news=[];RD.cap=[];
 // 관리자용에서 저장한 배치를 받아 덮어쓴다. 못 받으면 지난번에 받은 것, 그것도 없으면 rooms.json 그대로
 const API=document.querySelector('meta[name=school-api]').content.trim(),text=(v,n)=>String(v??'').slice(0,n);
-const applyRooms=d=>{if(!d||typeof d.rooms!='object')return;for(const r of RD.rooms)if(r.id in d.rooms){const v=d.rooms[r.id];r.hidden=v===null;r.name=text(v,20)}RD.news=(Array.isArray(d.news)?d.news:[]).slice(0,10).map(n=>({h:text(n.h,40),d:text(n.d,120)}))};
+const applyRooms=d=>{if(!d||typeof d.rooms!='object')return;for(const r of RD.rooms)if(r.id in d.rooms){const v=d.rooms[r.id];r.hidden=v===null;r.name=text(v,20)}RD.news=(Array.isArray(d.news)?d.news:[]).slice(0,10).map(n=>({h:text(n.h,40),d:text(n.d,120)}));RD.cap=(Array.isArray(d.cap)?d.cap:[]).map(n=>({h:text(n?.h,40),d:text(n?.d,120)}))};
 // 사람이 몰려 구글이 못 받아 주면 시간을 흩어 두 번 더 물어본다. 그동안 화면은 기다리지 않고 연다
 let lateRooms=null;if(API){try{applyRooms(JSON.parse(localStorage.schoolRooms))}catch{}
  const getRooms=n=>fetch(API).then(r=>r.json()).then(d=>{if(!d?.rooms)throw 0;try{localStorage.schoolRooms=JSON.stringify(d)}catch{}return d}).catch(()=>n?new Promise(r=>setTimeout(r,(3-n)*(4000+Math.random()*12000))).then(()=>getRooms(n-1)):null);
@@ -1465,8 +1465,8 @@ const SHOW=[
 {k:'spring',m:'evening',h:'송악중학교에서 만나요',d:'함께 배우고 함께 자라는 학교, 여러분을 기다립니다.',a:[20,30,104],b:[32,48,140],t:[9,5,0],f:44,logo:1}];
 // 홍보용: 끝나면 처음으로 돌아가 계속 돈다. 주소 끝에 #show 를 붙이면 열자마자 틀고, 멈춘 뒤 2분 동안 아무도 만지지 않으면 다시 튼다
 let REEL=SHOW;
-// 관리자용에서 적은 학교 소식을 노을 장면 앞에 넣는다
-const reel=()=>{const v=[1,3,4,5],n=RD.news.filter(n=>n.h).map((n,i)=>{const s=SHOW[v[i%4]];return{...s,h:n.h,d:n.d,a:s.b,b:s.a,news:1}});return[...SHOW.slice(0,6),...n,...SHOW.slice(6)]};
+// 관리자용에서 고친 문구를 입히고, 학교 소식을 노을 장면 앞에 넣는다
+const reel=()=>{const v=[1,3,4,5],n=RD.news.filter(n=>n.h).map((n,i)=>{const s=SHOW[v[i%4]];return{...s,h:n.h,d:n.d,a:s.b,b:s.a,news:1}});const S=SHOW.map((s,i)=>({...s,h:RD.cap[i]?.h||s.h,d:RD.cap[i]?.d||s.d}));return[...S.slice(0,6),...n,...S.slice(6)]};
 const SEC=10,KIOSK=location.hash=='#show';let tour=null,showBack='day',showSeason='',idle=0,awake=null;
 const stayOn=()=>navigator.wakeLock?.request('screen').then(w=>{if(tour)awake=w;else w.release()}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(tour&&!document.hidden)stayOn()});
@@ -1475,7 +1475,7 @@ const quiet=on=>{$('#show').classList.toggle('idle',on);document.body.classList.
 function cutTo(i,first){if(!first){ren.render(scene,cam);const f=$('#fade');f.width=ren.domElement.width;f.height=ren.domElement.height;f.getContext('2d').drawImage(ren.domElement,0,0);f.hidden=false;f.style.transition='none';f.style.opacity=1;f.offsetWidth;f.style.transition='opacity 1.3s';f.style.opacity=0}
  const s=REEL[i];tour={...tour,i,t:0,s:{...s,c:V(...s.t)}};moodNow=s.m;season(s.k);$('#capk').hidden=!s.news;$('#capt').textContent=s.h;$('#capd').textContent=s.d;$('#capmark').hidden=!s.logo;$('#mark').hidden=!!s.logo;$('#cap').className='';$('#cap').offsetWidth;$('#cap').className=s.logo?'in logo':'in';$('#showno').textContent=`${i+1} / ${REEL.length}`}
 function showPlay(on){tour.on=on;$('#splay').textContent=on?'멈춤':'재생'}
-function showTick(dt){if(!tour){if(KIOSK&&!sim&&(idle+=dt)>120)startShow();return}if(tour.on){tour.t=Math.min(SEC,tour.t+dt);if((idle+=dt)>3)quiet(true);if(tour.t>=SEC)cutTo((tour.i+1)%REEL.length)}
+function showTick(dt){if(!tour){if(KIOSK&&!sim&&(idle+=dt)>120)startShow();return}if(tour.on){tour.t=Math.min(SEC,tour.t+dt);if((idle+=dt)>3)quiet(true);if(tour.t>=SEC){const i=(tour.i+1)%REEL.length;if(!i)REEL=reel();cutTo(i)}}
  const{s,t}=tour,k=t/SEC,tall=innerWidth<VH;cam.position.set(...s.a).lerp(V(...s.b),k);ctl.target.set(...s.t);if(tall)cam.position.sub(ctl.target).multiplyScalar(1.45).add(ctl.target);
  const f=tall?60:s.f;if(fov!==f){fov=f;lens()}cam.setViewOffset(innerWidth,VH,0,VH*(tall?.1:.09),innerWidth,VH);$('#sline').style.transform=`scaleX(${(tour.i+t/SEC)/REEL.length})`;draw()}
 function startShow(){endShow();endSim();if(curF)setFloor(0);compare(false);mark('');sheet();go=null;held.clear();ctl.enabled=false;showBack=moodNow;showSeason=seasonNow;idle=0;document.body.classList.add('show');$('#show').hidden=false;$('#sfull').hidden=!document.fullscreenEnabled;REEL=reel();tour={};cutTo(0,true);showPlay(true);stayOn();document.activeElement?.blur()}
