@@ -17,9 +17,10 @@ const RD=await(await fetch('rooms.json')).json(),BN2=RD.buildings;RD.news=[];
 // 관리자용에서 저장한 배치를 받아 덮어쓴다. 못 받으면 지난번에 받은 것, 그것도 없으면 rooms.json 그대로
 const API=document.querySelector('meta[name=school-api]').content.trim(),text=(v,n)=>String(v??'').slice(0,n);
 const applyRooms=d=>{if(!d||typeof d.rooms!='object')return;for(const r of RD.rooms)if(r.id in d.rooms){const v=d.rooms[r.id];r.hidden=v===null;r.name=text(v,20)}RD.news=(Array.isArray(d.news)?d.news:[]).slice(0,10).map(n=>({h:text(n.h,40),d:text(n.d,120)}))};
-let lateRooms=null;if(API){let old=null;try{old=JSON.parse(localStorage.schoolRooms)}catch{}
- const got=fetch(API).then(r=>r.json()).then(d=>{if(!d?.rooms)throw 0;try{localStorage.schoolRooms=JSON.stringify(d)}catch{}return d}).catch(()=>null),d=await Promise.race([got,new Promise(r=>setTimeout(r,3000,0))]);
- applyRooms(d||old);if(d===0)lateRooms=got}
+// 사람이 몰려 구글이 못 받아 주면 시간을 흩어 두 번 더 물어본다. 그동안 화면은 기다리지 않고 연다
+let lateRooms=null;if(API){try{applyRooms(JSON.parse(localStorage.schoolRooms))}catch{}
+ const getRooms=n=>fetch(API).then(r=>r.json()).then(d=>{if(!d?.rooms)throw 0;try{localStorage.schoolRooms=JSON.stringify(d)}catch{}return d}).catch(()=>n?new Promise(r=>setTimeout(r,(3-n)*(4000+Math.random()*12000))).then(()=>getRooms(n-1)):null);
+ lateRooms=getRooms(2)}
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(75.9,1,.2,1100);
 scene.fog=new T.Fog(0xcfe4f7,110,460);
@@ -1151,9 +1152,9 @@ function zoomTick(dt){const z=zoom,q=Math.abs(z.k)<.004?z.k:z.k*(1-Math.exp(-dt*
 let fov=75.9,go=null,dirty=2,cur='all';function draw(){dirty=2}
 ren.shadowMap.autoUpdate=false;const off=sun.position.clone().sub(sun.target.position),lit=V(1e9);let litWide=false;
 const lens=()=>{const a=innerWidth/VH,t=Math.tan(fov*PI/360);cam.aspect=a;cam.fov=a>16/9?Math.atan(t*16/9/a)*360/PI:fov;cam.updateProjectionMatrix()};
-const compare=on=>{for(const s of['#photo','#s','#bar'])$(s).hidden=!on;$('#cmp').setAttribute('aria-pressed',on)};
+const compare=on=>{if(on)$('#photo').src=VIEW[cur].img;for(const s of['#photo','#s','#bar'])$(s).hidden=!on;$('#cmp').setAttribute('aria-pressed',on)};
 const mark=v=>{document.querySelectorAll('[data-v]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===v));$('#cmp').hidden=!(v&&VIEW[v].img)};
-function view(v,now){const q=VIEW[v];cur=v;if(curF)setFloor(0);compare(false);mark(v);if(q.img)$('#photo').src=q.img;fly(q,now)}
+function view(v,now){const q=VIEW[v];cur=v;if(curF)setFloor(0);compare(false);mark(v);fly(q,now)}
 const gentle=matchMedia('(prefers-reduced-motion:reduce)');
 function fly(q,now){go={k:now?1:0,s:q.s||1.1,hop:q.s||gentle.matches?0:1,p0:cam.position.clone(),t0:ctl.target.clone(),f0:fov,p:V(...q.p),t:V(...q.t),f:q.f};draw()}
 document.querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{view(e.dataset.v);$('#tip').hidden=false;if(e.dataset.v=='all'||innerWidth<=700)sheet()});
@@ -1500,6 +1501,8 @@ $('#installbtn').onclick=async()=>{if(window.askInstall){const e=window.askInsta
  const[t,l]=kakao?['카카오톡 안에서는 설치할 수 없어요. 아래 단추로 삼성 인터넷이나 크롬, 사파리에서 연 다음 다시 눌러 주세요.',[]]:ios?['',['사파리에서 이 화면을 열어요.','공유 단추(네모에서 화살표가 나오는 그림)를 눌러요.','‘홈 화면에 추가’를 눌러요.']]:/SamsungBrowser/.test(UA)?['',['오른쪽 아래 메뉴(줄 세 개)를 눌러요.','‘현재 페이지 추가’를 눌러요.','‘홈 화면’을 눌러요.']]:/Android/.test(UA)?['',['크롬에서 이 화면을 열어요.','오른쪽 위 점 세 개를 눌러요.','‘홈 화면에 추가’를 누르고 ‘설치’를 눌러요.']]:['',['크롬이나 엣지에서 이 화면을 열어요.','주소창 오른쪽 끝의 설치 그림을 눌러요.','‘설치’를 눌러요.']];
  $('#insttext').textContent=t;$('#inststeps').replaceChildren(...l.map(x=>Object.assign(document.createElement('li'),{textContent:x})));$('#instout').hidden=!kakao;sheet('install');$('#install [data-close]').focus()};
 $('#instout').onclick=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE)};
+// 한 번 연 휴대폰은 서버가 막히거나 인터넷이 끊겨도 저장해 둔 것으로 열린다
+if(/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 $('#sharecopy').onclick=()=>Promise.resolve().then(()=>navigator.clipboard.writeText(HERE)).then(()=>$('#sharemsg').textContent='주소를 복사했어요.',()=>{getSelection().selectAllChildren($('#shareurl'));$('#sharemsg').textContent='위 주소를 길게 눌러 복사해 주세요.'});
 // 늦게 도착한 배치도 반영한다
 lateRooms?.then(d=>{if(!d)return;applyRooms(d);for(const k in floors){scene.remove(floors[k]);delete floors[k]}pick.length=0;if(curF)setFloor(curF);if(!dlg.hidden)show()});
