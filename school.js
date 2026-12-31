@@ -7,7 +7,7 @@ let seed=7;const R=(a=0,b=1)=>{seed=(seed*16807)%2147483647;return a+(b-a)*seed/
 let VH=innerHeight,VT=0;const phone=Math.min(innerWidth,innerHeight)<700;
 const ren=new T.WebGLRenderer({antialias:true});
 // 화질: 멈춰 있을 때는 항상 촘촘하게(fine), 움직일 때는 기기가 버티는 만큼(quick) 그린다
-const fine=()=>phone?Math.min(devicePixelRatio,2):Math.min(2,Math.max(devicePixelRatio,Math.sqrt(8.3e6/(innerWidth*innerHeight))));
+const fine=()=>phone?Math.min(devicePixelRatio,2.5):Math.min(2,Math.max(devicePixelRatio,Math.sqrt(8.3e6/(innerWidth*innerHeight))));
 let quick=phone?1.75:Math.max(1.5,Math.min(devicePixelRatio,2)),slow=0,frames=0,rested=false;
 const ratio=r=>{if(Math.abs(ren.getPixelRatio()-r)>.01)ren.setPixelRatio(r)};ratio(Math.min(quick,fine()));
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
