@@ -1172,7 +1172,7 @@ function show(){const q=find.value.trim().replace(/\s/g,'');list.textContent='';
  else{floorsOf(r=>!cls(r)&&!wc(r)&&!/^홀$|계단|엘리베이터/.test(r.name));add('화장실',all.filter(wc),r=>`${BN2[r.b]} ${r.f}층 ${r.name.replace('화장실','')}`)}
  if(!n){const p=document.createElement('p');p.textContent='찾는 교실이 없어요. 이름을 짧게 넣어 보세요.';list.append(p)}}
 // 왼쪽(휴대폰은 아래) 창은 한 번에 하나만 연다
-const sheet=id=>{for(const s of['home','places','rooms','guide','visit','share'])$('#'+s).hidden=s!==id;document.querySelectorAll('[aria-controls]').forEach(e=>e.setAttribute('aria-expanded',e.getAttribute('aria-controls')===id));document.body.classList.toggle('rooms',id=='rooms')};
+const sheet=id=>{for(const s of['home','places','rooms','guide','visit','share','install'])$('#'+s).hidden=s!==id;document.querySelectorAll('[aria-controls]').forEach(e=>e.setAttribute('aria-expanded',e.getAttribute('aria-controls')===id));document.body.classList.toggle('rooms',id=='rooms')};
 find.oninput=show;const toggle=o=>{sheet(o?'rooms':null);if(o){show();if(innerWidth>700)find.focus()}};$('#open').onclick=()=>toggle(dlg.hidden);
 $('#placebtn').onclick=()=>{const o=$('#places').hidden;sheet(o?'places':null);if(o)$('#mainrooms').replaceChildren(...RD.rooms.filter(r=>!r.hidden&&!/^\d-\d+$|화장실|계단|^홀$|엘리베이터|준비실|휴게실|탈의실|실장실/.test(r.name)).map(r=>{const e=document.createElement('button');e.textContent=r.name;e.onclick=()=>{if(innerWidth<=700)sheet();compare(false);if(moodNow!='day')mood('day');goRoom(r)};return e}))};$('#brand').onclick=()=>sheet($('#home').hidden?'home':null);
 document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>$('#'+e.dataset.go).click());document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>{const b=document.querySelector(`[aria-controls=${e.closest('.sheet').id}]`);sheet();(b||$("#brand")).focus()});
@@ -1492,6 +1492,14 @@ window.__show=(i,t=SEC/2)=>{if(!tour)startShow();cutTo(i,true);tour.t=t;showPlay
 const HERE=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://kbg120725-design.github.io/songak-campus/';
 import('./qr.js').then(({qrcode})=>{const q=qrcode(0,'M');q.addData(HERE);q.make();$('#qr img').src=q.createDataURL(8,8);$('#qr').hidden=false;$('#sharesave').href=$('#shareqr').src=q.createDataURL(16,64)}).catch(()=>{$('#shareqr').hidden=$('#sharesave').hidden=true});
 $('#shareurl').textContent=HERE;$('#sharebtn').onclick=()=>{$('#sharemsg').textContent='';sheet('share');$('#sharecopy').focus()};
+// 설치: 브라우저가 설치 창을 내주면 바로 띄우고, 아니면 쓰는 앱에 맞는 순서를 알려 준다
+const UA=navigator.userAgent,kakao=/KAKAOTALK/i.test(UA),ios=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1;
+const done=()=>{$('#installbtn').hidden=true;if(!$('#install').hidden)sheet('home')};if(matchMedia('(display-mode:standalone)').matches||navigator.standalone)done();
+addEventListener('appinstalled',done);
+$('#installbtn').onclick=async()=>{if(window.askInstall){const e=window.askInstall;window.askInstall=null;try{return await e.prompt()}catch{}}
+ const[t,l]=kakao?['카카오톡 안에서는 설치할 수 없어요. 아래 단추로 삼성 인터넷이나 크롬, 사파리에서 연 다음 다시 눌러 주세요.',[]]:ios?['',['사파리에서 이 화면을 열어요.','공유 단추(네모에서 화살표가 나오는 그림)를 눌러요.','‘홈 화면에 추가’를 눌러요.']]:/SamsungBrowser/.test(UA)?['',['오른쪽 아래 메뉴(줄 세 개)를 눌러요.','‘현재 페이지 추가’를 눌러요.','‘홈 화면’을 눌러요.']]:/Android/.test(UA)?['',['크롬에서 이 화면을 열어요.','오른쪽 위 점 세 개를 눌러요.','‘홈 화면에 추가’를 누르고 ‘설치’를 눌러요.']]:['',['크롬이나 엣지에서 이 화면을 열어요.','주소창 오른쪽 끝의 설치 그림을 눌러요.','‘설치’를 눌러요.']];
+ $('#insttext').textContent=t;$('#inststeps').replaceChildren(...l.map(x=>Object.assign(document.createElement('li'),{textContent:x})));$('#instout').hidden=!kakao;sheet('install');$('#install [data-close]').focus()};
+$('#instout').onclick=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(HERE)};
 $('#sharecopy').onclick=()=>Promise.resolve().then(()=>navigator.clipboard.writeText(HERE)).then(()=>$('#sharemsg').textContent='주소를 복사했어요.',()=>{getSelection().selectAllChildren($('#shareurl'));$('#sharemsg').textContent='위 주소를 길게 눌러 복사해 주세요.'});
 // 늦게 도착한 배치도 반영한다
 lateRooms?.then(d=>{if(!d)return;applyRooms(d);for(const k in floors){scene.remove(floors[k]);delete floors[k]}pick.length=0;if(curF)setFloor(curF);if(!dlg.hidden)show()});
