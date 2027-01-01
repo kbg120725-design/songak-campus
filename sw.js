@@ -6,5 +6,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const q=e.request,own=q.url.startsWith(self.registration.scope),cdn=CDN.test(q.url);if(q.method!='GET'||!own&&!cdn)return;
  e.respondWith((async()=>{const box=await caches.open(BOX),old=()=>box.match(q,{ignoreSearch:own,ignoreVary:true});
   if(cdn){const o=await old();if(o)return o}
-  try{const r=await fetch(q);if(r.ok||r.type=='opaque'){e.waitUntil(box.put(own?q.url.split('?')[0]:q,r.clone()).catch(()=>{}));return r}return await old()||r}
-  catch(x){const o=await old();if(o)return o;throw x}})())});
+  // 우리 파일은 바뀌었는지 서버에 꼭 물어본다(깃허브는 10분 동안 묻지 말라고 답한다)
+  const net=(own?fetch(q.url,{cache:'no-cache'}):fetch(q)).then(async r=>{if(r.ok||r.type=='opaque')await box.put(own?q.url.split('?')[0]:q,r.clone()).catch(()=>{});return r});e.waitUntil(net.catch(()=>{}));
+  // 4초 안에 답이 없으면 저장해 둔 것으로 열고, 새것은 뒤에서 받아 다음에 쓴다
+  const o=await old(),r=await(o?Promise.race([net.catch(()=>o),new Promise(k=>setTimeout(k,4000,o))]):net);return r.ok||r.type=='opaque'?r:o||r})())});
